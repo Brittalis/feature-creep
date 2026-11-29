@@ -41,11 +41,12 @@ create table if not exists public.feedback (
   created_at timestamptz not null default now()
 );
 alter table public.feedback enable row level security;
+drop policy if exists "public insert feedback" on public.feedback;
 create policy "public insert feedback" on public.feedback for insert to anon with check (true);
 grant insert on public.feedback to anon;
 
--- Build codes got longer in 1.3 (fc2 format). Existing projects: run once.
--- alter table public.scores drop constraint if exists scores_code_check;
--- alter table public.scores add constraint scores_code_check check (char_length(code) <= 600);
--- alter table public.feedback drop constraint if exists feedback_code_check;
--- alter table public.feedback add constraint feedback_code_check check (char_length(code) <= 600);
+-- Build codes got longer in 1.3 (fc2 format). Safe to re-run; lifts the old 400-character cap on existing projects.
+alter table public.scores drop constraint if exists scores_code_check;
+alter table public.scores add constraint scores_code_check check (char_length(code) <= 600);
+alter table public.feedback drop constraint if exists feedback_code_check;
+alter table public.feedback add constraint feedback_code_check check (char_length(code) <= 600);

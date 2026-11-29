@@ -444,7 +444,7 @@ const CARDS=[
  {id:'armored',type:'rule',syn:['bank','wrap'],name:'Armored Car',desc:'Wrapping around banks your points.',word:'Armored'},
  {id:'landlord',type:'rule',syn:['rent','hunter'],name:'Landlord',desc:'Paying the rent heals a heart.',word:'Landlord'},
  {id:'overclock',type:'rule',syn:['countdown','combo'],name:'Overclock',desc:'The clock stops while you\'re on a hot streak.',word:'Overclocked'},
- {id:'wetpaint',type:'rule',req:()=>L('paint'),name:'Wet Paint',desc:'Painter pays for being painted: every painted tile pays out every 2 s while its paint lasts. Painting itself pays nothing.',earn:'0.5 per tile every 2 s',word:'Wet',mods:{}},
+ {id:'wetpaint',type:'rule',needs:'paint',req:()=>L('paint'),name:'Wet Paint',desc:'Painter pays for being painted: every painted tile pays out every 2 s while its paint lasts. Painting itself pays nothing.',earn:'0.5 per tile every 2 s',word:'Wet',mods:{}},
  {id:'sprint',type:'rule',slot:'draft',name:'Sprint Goal',desc:'Hit the score target within 30 s and the next card appears. Miss it and you lose a heart.',word:'Driven'},
  {id:'scars',type:'rule',slot:'draft',name:'Scars',desc:'The next card appears after you survive 3 hits.',word:'Scarred'},
  {id:'chain',type:'rule',slot:'draft',name:'Chain Gang',desc:'The next card appears after a chain of 12 payouts, each within 2 s of the last.',word:'Chained'},
@@ -1500,7 +1500,7 @@ function update(dt){
         if(L('pogo')&&b.v.y<7){b.v.y=8.5*mv('pogo','force');if(L('quakerider')&&ev.quakeT>0)add(PAY.quakerider,'quakerider',b.p.clone())}}
     }else{b.g=false;b.slide=false}
     if(b.g&&!b.slide&&b.kind!=='boulder'){const k=Math.exp(-fr*dt);b.v.x*=k;b.v.z*=k}
-    if(b===player){if(!ARENA.on(b.p.x,b.p.z,-.4)&&b.p.y<b.r-.4&&!player.hooked)ev.offT=(ev.offT||0)+dt;else ev.offT=0;
+    if(b===player){if(!ARENA.on(b.p.x,b.p.z,-.4)&&b.p.y<b.r-.4&&!(hookT>0))ev.offT=(ev.offT||0)+dt;else ev.offT=0;
       if(ev.offT>1.6){ev.offT=0;fell(b);continue}} // off the plate this long counts as fallen, however slowly you drift down
     if(b.p.y<-16)fell(b);
   }
@@ -1853,7 +1853,7 @@ function showPick(reroll){
   if(!reroll&&S.pickCount>0){pickArm=performance.now()+750;$('cards').style.pointerEvents='none';setTimeout(()=>{$('cards').style.pointerEvents=''},750)} // short lead-in so a rolling thumb can't tap a card by accident
 }
 function removeCard(id){
-  for(const x of [id].concat(CARDS.filter(c=>c.syn&&L(c.id)&&c.syn.includes(id)).map(c=>c.id))){S.lv[x]=0;delete S.enh[x];delete S.ovl[x];delete S.mods[x];delete S.trig[x];S.picks=S.picks.filter(y=>y!==x);delete timers[x]}}
+  for(const x of [id].concat(CARDS.filter(c=>L(c.id)&&(c.syn&&c.syn.includes(id)||c.needs===id)).map(c=>c.id))){S.lv[x]=0;delete S.enh[x];delete S.ovl[x];delete S.mods[x];delete S.trig[x];S.picks=S.picks.filter(y=>y!==x);delete timers[x]}}
 function choose(i){
   const o=S.offers[i];if(!o||S.phase!=='pick'||performance.now()<pickArm)return;
   if(o.type==='cut'){removeCard(o.card.id);if(S.forceCut){S.forceCut=false;removeCard('garage');chips();S.pickCount++;$('pick').hidden=true;return resumePlay()}S.cutAt=S.pickCount;snd(260,.2,'sawtooth',.06,-120);chips();return showPick(true)}
