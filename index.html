@@ -502,6 +502,7 @@ const RELEASES=[
     'Every card has a rarity: common, uncommon or rare. Rares change the game most.',
     'Cards are drawn from a pool with limited copies. Commons have 3, uncommons 2, rares 1; taking a card uses one up.',
     'Rare cards are dealt about 10% of the time, uncommons 27%, commons 63%.',
+    'Golden and rewires have one copy each, so they come back only after the modifier pool restocks.',
     'Balance change: card draws differ, so this starts a new Current Version board.']},
   {v:'1.1.4',notes:[
     'Internal: pull requests must bump the version and add What\'s new notes.']},
@@ -1511,8 +1512,8 @@ function modOffers(n=3){
   for(const id of S.picks){const c=byId[id];
     for(const m of MODS){const ok=m.id==='score'?!!c.earn:!!(c.mods&&c.mods[m.id]);if(ok&&stacks(id,m.id)<2&&!(S.trig[id]==='hit'&&FREQ[id]===m.id))pairs.push({type:'mod',mod:m,host:c,k:m.id})}
     if(FIRE[id]&&!S.trig[id])for(const t of TRIGS)if((!t.req||t.req())&&!(t.id==='hit'&&FREQ[id]&&stacks(id,FREQ[id])))pairs.push({type:'mod',trig:t,host:c,k:'trig'})}
-  const left=k=>S.mcop[k]||0,out=[];
-  if(!pairs.some(p=>left(p.k)>0))for(const k in MOD_COPIES)S.mcop[k]=MOD_COPIES[k]; // pool ran dry: restock
+  const left=k=>S.mcop[k]??(MOD_COPIES[k]||2),out=[]; // unknown (future) modifiers default to 2 copies
+  if(!pairs.some(p=>left(p.k)>0))for(const p of pairs)S.mcop[p.k]=MOD_COPIES[p.k]||2; // pool ran dry: restock
   const tryAdd=ok=>{const c=cascade(pairs.filter(p=>!out.includes(p)&&left(p.k)>0&&ok(p)),p=>MOD_TIER[p.k],p=>left(p.k));if(c)out.push(c);return !!c};
   for(const ok of [p=>!out.some(o=>o.k===p.k||o.host===p.host),p=>!out.some(o=>o.k===p.k),p=>!(p.trig&&out.some(o=>o.trig))])
     while(out.length<n&&tryAdd(ok));
@@ -1522,12 +1523,13 @@ let lastShown=[],passed={};
 /* Cascading item roll. Tier odds are fixed (rare, then uncommon, else common) and never depend on what is left,
    so removing a card can't shift its tier's odds. A chosen tier rolls over literal card copies; an empty tier is a miss. */
 const TIERS=['rare','uncommon','common'],TIER_ODDS={rare:.10,uncommon:.30},COPIES={common:3,uncommon:2,rare:1},LIKE_BONUS=2;
-const MOD_TIER={count:'common',speed:'common',size:'uncommon',force:'uncommon',score:'rare',trig:'rare'};
+const MOD_TIER0={count:'common',speed:'common',size:'uncommon',force:'uncommon',score:'rare',trig:'rare'};
 const MOD_COPIES={count:3,speed:3,size:2,force:2,score:1,trig:1};
+const MOD_TIER=new Proxy(MOD_TIER0,{get:(t,k)=>t[k]||'common'}); // new modifiers default to common
 const freshCopies=()=>{const o={};for(const c of CARDS)if(!c.syn)o[c.id]=COPIES[c.rarity];return o};
 function cascade(items,tier,n){ // items: candidates; tier(i)->tier name; n(i)->copies. Returns one item or undefined.
   const s=rng()<TIER_ODDS.rare?0:rng()<TIER_ODDS.uncommon?1:2;
-  for(let k=0;k<3;k++){const t=TIERS[(s+k)%3],sub=items.filter(i=>tier(i)===t&&n(i)>0);if(!sub.length)continue;
+  for(const j of [0,1,2].map(k=>s+k<3?s+k:s-(s+k-2))){const t=TIERS[j],sub=items.filter(i=>tier(i)===t&&n(i)>0);if(!sub.length)continue; // empty tier = miss: cascade down, then back up
     let r=rng()*sub.reduce((a,i)=>a+n(i),0);for(const i of sub){r-=n(i);if(r<0)return i}return sub[sub.length-1]}}
 // Copies in the subtable: what is left in the pool, +bonus if it likes something you own, shrunk if passed, 1 if just shown.
 const cardCopies=c=>{if(lastShown.includes(c.id))return 1;const n=(S.copies[c.id]||0)+(c.likes&&c.likes.some(L)?LIKE_BONUS:0);return Math.max(1,Math.ceil(n/Math.pow(2,passed[c.id]||0)))};
@@ -1599,14 +1601,14 @@ function choose(i){
   if(o.type==='cut'){removeCard(o.card.id);if(S.forceCut){S.forceCut=false;removeCard('garage');chips();S.pickCount++;$('pick').hidden=true;return resumePlay()}S.cutAt=S.pickCount;snd(260,.2,'sawtooth',.06,-120);chips();return showPick(true)}
   lastShown=S.offers.filter(x=>x!==o&&x.card).map(x=>x.card.id);for(const id of lastShown)passed[id]=(passed[id]||0)+1;
   if(o.trig){S.trig[o.host.id]=o.trig.id;S.mcop.trig=Math.max(0,S.mcop.trig-1)}
-  else if(o.type==='mod'){S.mcop[o.mod.id]=Math.max(0,(S.mcop[o.mod.id]||0)-1);const m=S.mods[o.host.id]||(S.mods[o.host.id]={});m[o.mod.id]=(m[o.mod.id]||0)+1;S.lastMod={host:o.host.id,mod:o.mod.id}}
+  else if(o.type==='mod'){S.mcop[o.mod.id]=Math.max(0,(S.mcop[o.mod.id]??(MOD_COPIES[o.mod.id]||2))-1);const m=S.mods[o.host.id]||(S.mods[o.host.id]={});m[o.mod.id]=(m[o.mod.id]||0)+1;S.lastMod={host:o.host.id,mod:o.mod.id}}
   else{const c=o.card;
     const old=slotHolder(c);if(old){removeCard(old.id);banner(c.name+' replaces '+old.name)}
     if(S.copies[c.id]>0)S.copies[c.id]--;S.lv[c.id]=1;S.picks.push(c.id);S.hearts=Math.min(S.hearts,maxH());if(c.id==='garage')S.forceCut=true;if(c.id==='countdown')S.clock=Math.max(S.clock,90);if(c.syn&&!save.syn.includes(c.id)){save.syn.push(c.id);persist()}}
   S.pickCount++;if(S.pickCount%10===0)S.reroll++;snd(660,.12,'square',.05,400);
   if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id):true));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
   if(L('compound'))S.infl*=1.05;
-  if(L('pact')){const pr=CARDS.filter(c=>c.type==='prompt'&&FIRE[c.id]&&!L(c.id)&&unlocked(c.id)&&!excluded(c));const c=drawCards(pr,1)[0]||pr[Math.floor(rng()*pr.length)];if(c){S.copies[c.id]=Math.max(0,S.copies[c.id]-1);S.lv[c.id]=1;S.picks.push(c.id);floater('Pact: '+c.name,player.p.clone(),true)}}
+  if(L('pact')){const pr=CARDS.filter(c=>c.type==='prompt'&&FIRE[c.id]&&!L(c.id)&&unlocked(c.id)&&!excluded(c));const c=drawCards(pr,1)[0]||pr[Math.floor(rng()*pr.length)];if(c){S.copies[c.id]=Math.max(0,(S.copies[c.id]||0)-1);S.lv[c.id]=1;S.picks.push(c.id);floater('Pact: '+c.name,player.p.clone(),true)}}
   if(L('echo')&&S.pickCount%3===0&&S.lastMod){const m=S.lastMod,hosts=S.picks.filter(id=>id!==m.host&&stacks(id,m.mod)<2&&(m.mod==='score'?byId[id].earn:byId[id].mods&&byId[id].mods[m.mod]));
     if(hosts.length){const t=hosts[Math.floor(rng()*hosts.length)],mm=S.mods[t]||(S.mods[t]={});mm[m.mod]=(mm[m.mod]||0)+1;banner('Echo: '+MODS.find(x=>x.id===m.mod).name+' '+byId[t].name)}}
   $('pick').hidden=true;chips();
