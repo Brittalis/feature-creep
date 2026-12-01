@@ -15,7 +15,9 @@ create index scores_version_score_idx on public.scores (version, score desc);
 
 -- Anyone may read and add scores. Nobody but you (in the dashboard) may edit or delete them.
 alter table public.scores enable row level security;
+drop policy if exists "public read" on public.scores;
 create policy "public read"   on public.scores for select to anon using (true);
+drop policy if exists "public insert" on public.scores;
 create policy "public insert" on public.scores for insert to anon with check (true);
 
 -- Newer Supabase projects don't give the public role access to new tables automatically.
