@@ -492,8 +492,8 @@ for(const c of CARDS){const r=REQ[c.id];c.likes=LIKES[c.id];
   if(r)c.req=()=>r==='notko'?!['sumo','chasers','matador','headhunt'].some(L):r==='mods'?Object.keys(S.mods).length>0:r==='five'?S.picks.length>=5:r==='prompt'?CARDS.some(x=>x.type==='prompt'&&L(x.id)):r==='goal'?CARDS.some(x=>x.goal&&L(x.id)):r.some(L)}
 const RARITY={};
 for(const[t,ids]of Object.entries({
- common:'orbs hill air combo greed medkit magnet ice sticky moon tiny night top dizzy worm daynight fog storm rim gust shrink mirror lava gold laser bonusdisk',
- uncommon:'sumo tag courier paint juggle crates pogo big dash slam blaster bumpers djump blink momentum hunter glass bouncy boom meteors flip turrets mines quake flood swap pits stampede tornado inflation wetpaint katamari floatisland walls simon',
+ common:'orbs hill air combo greed medkit magnet ice sticky moon tiny night top dizzy worm daynight fog storm rim gust shrink lava gold laser bonusdisk',
+ uncommon:'sumo tag courier paint juggle crates pogo big dash slam blaster bumpers djump blink momentum hunter glass bouncy boom meteors flip turrets mines quake flood swap pits stampede tornado inflation mirror wetpaint katamari floatisland walls simon',
  rare:'orbit grapple bomb chasers rewire echo garage overdrive mezzanine'}))
   for(const id of ids.split(' '))RARITY[id]=t;
 // Slotted cards: draft rules, draft styles and economies reshape how you play, so they are rare; every other slot (arena, floor, tilt, edge, scale, sky, camera) is uncommon. Synergies are always rare.
