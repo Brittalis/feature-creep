@@ -1844,14 +1844,17 @@ function cardHTML(o,i){
 // Hover/focus preview: a short real clip of the prompt in play, or "No preview".
 // Clips live in previews/<id>.webm; regenerate with tools/record-previews.cjs.
 const PREVIEW_IDS=new Set(['air','assembly','bank','blaster','blink','bomb','bonusdisk','boom','bowl','bumpers','chainblast','chasers','conveyor','courier','crates','crumble','dash','dizzy','djump','dome','donut','fence','flip','floatisland','flood','fog','freshcoat','gold','grapple','gust','hill','islands','juggle','laser','lava','magnet','meteors','mezzanine','mines','mirror','moon','night','orbit','orbs','paint','paintbomb','phase','pinwiz','pits','pogo','polarity','quake','rocket','runaway','runway','satellite','shrink','simon','skyfall','skywriter','slipstream','square','stampede','strike','sumo','surfer','swap','tag','tidalwave','top','tornado','triple','turrets','twin','walls','worm','zerog']);
-function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pv.classList.remove('on');return}
+let pvCard=null;
+function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pvCard=null;pv.classList.remove('on');return}
+  if(b===pvCard)return; // moving between a card's own children must not restart the clip
+  pvCard=b;
   const id=b.dataset.pid,txt=b.dataset.pv,has=id&&PREVIEW_IDS.has(id);
   pv.innerHTML=(has?`<video class="clip" src="previews/${id}.webm" muted loop autoplay playsinline preload="auto"></video>`:'<div class="none">No preview</div>')+(has&&txt?`<div class="txt"></div>`:'');
   if(has&&txt)pv.querySelector('.txt').textContent=txt;
   const host=$('pick'),hr=host.getBoundingClientRect(),cr=b.getBoundingClientRect();
   pv.style.width=Math.round(cr.width)+'px';pv.style.left=Math.round(cr.left-hr.left+host.scrollLeft)+'px';pv.style.top=Math.round(cr.bottom-hr.top+host.scrollTop+14)+'px';
   pv.classList.add('on');const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
-function hideCardPv(){const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
+function hideCardPv(){pvCard=null;const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
 function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<span class="chip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</span>`}).join(''):''}
 let pickArm=0;
 function showPick(reroll){
