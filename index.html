@@ -555,6 +555,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.5.2',notes:['Rule cards now have hover previews too: a short clip of the rule in action for every rule you can actually see (jumps, dashes, shapes, floors, bombs, camera and more).','Rules that only change numbers, like score multipliers, still say No preview.','No scoring or balance changes.']},
   {v:'1.5.1',notes:['Hover previews are now real: a short looping clip of the prompt in play appears below the card, with no reflow of the cards or title.','Cards without a clip (rules, modifiers, cuts, and prompts with nothing to see) say No preview.','No scoring or balance changes.']},
   {v:'1.5',notes:[
     'New rule: Mezzanine, a second plate above the first. Launch pads throw you up, slides bring you down, and falling off the top lands you on the bottom (no heart lost).',
@@ -1842,7 +1843,7 @@ function cardHTML(o,i){
 }
 // Hover/focus preview: a short real clip of the prompt in play, or "No preview".
 // Clips live in previews/<id>.webm; regenerate with tools/record-previews.cjs.
-const PREVIEW_IDS=new Set(['chasers','flip','floatisland','flood','gold','gust','laser','lava','meteors','mines','mirror','pits','quake','shrink','simon','stampede','swap','tornado','turrets','walls']);
+const PREVIEW_IDS=new Set(['air','assembly','bank','blaster','blink','bomb','bonusdisk','boom','bowl','bumpers','chainblast','chasers','conveyor','courier','crates','crumble','dash','dizzy','djump','dome','donut','fence','flip','floatisland','flood','fog','freshcoat','gold','grapple','gust','hill','islands','juggle','laser','lava','magnet','meteors','mezzanine','mines','mirror','moon','night','orbit','orbs','paint','paintbomb','phase','pinwiz','pits','pogo','polarity','quake','rocket','runaway','runway','satellite','shrink','simon','skyfall','skywriter','slipstream','square','stampede','strike','sumo','surfer','swap','tag','tidalwave','top','tornado','triple','turrets','twin','walls','worm','zerog']);
 function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pv.classList.remove('on');return}
   const id=b.dataset.pid,txt=b.dataset.pv,has=id&&PREVIEW_IDS.has(id);
   pv.innerHTML=(has?`<video class="clip" src="previews/${id}.webm" muted loop autoplay playsinline preload="auto"></video>`:'<div class="none">No preview</div>')+(has&&txt?`<div class="txt"></div>`:'');
