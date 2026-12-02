@@ -114,10 +114,13 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
 .card{position:relative;overflow:hidden}
 .card .orig{font-size:12px;line-height:1.3;border-left:4px solid var(--c);padding:2px 0 2px 8px;background:rgba(10,7,32,.06)}
 .card .orig b{display:block;font-family:var(--display);font-size:14px}
-.card .prev{display:none;font-size:12px;line-height:1.3;font-style:italic;border-top:2px dashed var(--ink);padding-top:6px}
-.card .prev i{display:block;height:6px;margin:4px 0 0;background:linear-gradient(90deg,var(--c) 0 20%,transparent 20%) 0 0/200% 100%;border:2px solid var(--ink);animation:prevrun 1.6s linear infinite}
-@keyframes prevrun{to{background-position:-200% 0}}
-.card:hover .prev,.card:focus-visible .prev{display:block}
+/* Hover preview: a floating panel under the card (never inside it), so nothing reflows. */
+#pick{scrollbar-gutter:stable}
+#cardpv{position:absolute;z-index:5;display:none;pointer-events:none;background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:8px;font-size:12px;line-height:1.3}
+#cardpv.on{display:block}
+#cardpv .clip{display:block;width:100%;aspect-ratio:16/9;background:var(--ink);object-fit:cover}
+#cardpv .none{display:flex;align-items:center;justify-content:center;padding:14px 0;background:rgba(10,7,32,.08);border:2px dashed var(--ink);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+#cardpv .txt{margin-top:6px;font-style:italic}
 .card .fl{font-weight:700;font-size:12px}.card .fl.enh{color:#9a6200}.card .fl.ovl{color:#6a2fd0}
 .card.enh{outline:3px solid var(--sun);outline-offset:-3px}.card.ovl{outline:3px dashed #8a4dff;outline-offset:-3px}
 .card .rar{font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
@@ -183,7 +186,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
   .card .name{font-size:19px} .card .desc{min-height:0;font-size:14px}
   .overlay{gap:12px;padding-top:72px} .overlay h1{line-height:1.05;text-shadow:4px 4px 0 var(--hot)} .overlay p{font-size:15px}
 }
-@media (prefers-reduced-motion:reduce){.card::after{display:none}.card .prev i{animation:none}#banner.go,.float,#flash.go,#score.bump,.trk.fire{animation-duration:.01s}.card,.btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.card::after{display:none}#banner.go,.float,#flash.go,#score.bump,.trk.fire{animation-duration:.01s}.card,.btn{transition:none}}
 </style>
 
 <div id="stage">
@@ -247,6 +250,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <div class="eyebrow" id="pickeyebrow">Pick 1 · Rule</div>
     <h2 id="pickhead">What is this game about?</h2>
     <div id="cards"></div>
+    <div id="cardpv" aria-hidden="true"></div>
     <div id="pickbuild"></div>
     <div class="rowbtns"><button id="reroll" class="btn ghost" type="button">REROLL (1 LEFT)</button><button id="skip" class="btn ghost" type="button" hidden>KEEP EVERYTHING</button></div>
   </div>
@@ -551,6 +555,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.5.1',notes:['Hover previews are now real: a short looping clip of the prompt in play appears below the card, with no reflow of the cards or title.','Cards without a clip (rules, modifiers, cuts, and prompts with nothing to see) say No preview.','No scoring or balance changes.']},
   {v:'1.5',notes:[
     'New rule: Mezzanine, a second plate above the first. Launch pads throw you up, slides bring you down, and falling off the top lands you on the bottom (no heart lost).',
     'Balance: a new 1.5 board. Mezzanine pays for time spent on the upper plate and for launches.']},
@@ -1829,12 +1834,23 @@ function cardHTML(o,i){
   // show the card this one replaces or changes, so you can see what you are affecting
   const tgt=o.type==='cut'?null:(o.host||(o.card&&slotHolder(o.card)));
   const orig=tgt?`<span class="orig">${o.host?'Changes':'Replaces'}<b>${tgt.name}</b>${tgt.desc}</span>`:'';
-  const pv=previewText(o);
+  const pv=previewText(o),pid=o.type!=='cut'&&!o.trig&&o.type!=='mod'&&o.card?o.card.id:'';
   const fl=(o.enh?`<span class="fl enh">★ Enhanced: ${o.card.earn?'pays ×1.25':'+1 reroll'}</span>`:'')+(o.ovl?`<span class="fl ovl">⚡ Overloaded: comes with ${o.freeMod.name}</span>`:'');
-  return `<button class="card r-${rar}${o.enh?' enh':''}${o.ovl?' ovl':''}" type="button" data-i="${i}" style="--c:var(${TT[1]})">
+  return `<button class="card r-${rar}${o.enh?' enh':''}${o.ovl?' ovl':''}" type="button" data-i="${i}" data-pid="${pid}" data-pv="${pv.replace(/"/g,'&quot;')}" style="--c:var(${TT[1]})">
     <span class="top"><span class="cat">${TT[0]}${rar!=='common'?' · '+rar:''}</span><span class="tag">${tag}</span></span>
-    <span class="name">${name}</span><span class="desc">${desc}</span>${orig}${fl}<span class="pay">${pay}</span>${pv?`<span class="prev">${pv}<i></i></span>`:''}<span class="num">${coarse?'TAP TO ADD':'PRESS '+(i+1)}</span></button>`;
+    <span class="name">${name}</span><span class="desc">${desc}</span>${orig}${fl}<span class="pay">${pay}</span><span class="num">${coarse?'TAP TO ADD':'PRESS '+(i+1)}</span></button>`;
 }
+// Hover/focus preview: a short real clip of the prompt in play, or "No preview".
+// Clips live in previews/<id>.webm; regenerate with tools/record-previews.cjs.
+const PREVIEW_IDS=new Set(['chasers','flip','floatisland','flood','gold','gust','laser','lava','meteors','mines','mirror','pits','quake','shrink','simon','stampede','swap','tornado','turrets','walls']);
+function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pv.classList.remove('on');return}
+  const id=b.dataset.pid,txt=b.dataset.pv,has=id&&PREVIEW_IDS.has(id);
+  pv.innerHTML=(has?`<video class="clip" src="previews/${id}.webm" muted loop autoplay playsinline preload="auto"></video>`:'<div class="none">No preview</div>')+(has&&txt?`<div class="txt"></div>`:'');
+  if(has&&txt)pv.querySelector('.txt').textContent=txt;
+  const host=$('pick'),hr=host.getBoundingClientRect(),cr=b.getBoundingClientRect();
+  pv.style.width=Math.round(cr.width)+'px';pv.style.left=Math.round(cr.left-hr.left+host.scrollLeft)+'px';pv.style.top=Math.round(cr.bottom-hr.top+host.scrollTop+14)+'px';
+  pv.classList.add('on');const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+function hideCardPv(){const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
 function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<span class="chip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</span>`}).join(''):''}
 let pickArm=0;
 function showPick(reroll){
@@ -1846,7 +1862,7 @@ function showPick(reroll){
   const type=S.offers[0].type;
   $('pickeyebrow').textContent=(S.mode==='cut'?S.pickCount+' picks in · Cut':'Pick '+(S.pickCount+1)+' · '+TYPE[type][0])+(S.t>0?' · '+mmss(S.t):'');
   $('pickhead').textContent=S.mode==='cut'?(S.forceCut?'Garage sale: cut one card.':'Cut one card, or keep everything.'):S.pickLeft>1?'Pick two.':S.pickCount?HEADS[type]:'What is this game about?';
-  $('cards').innerHTML=S.offers.map(cardHTML).join('');
+  hideCardPv();  $('cards').innerHTML=S.offers.map(cardHTML).join('');
   $('skip').hidden=S.mode!=='cut'||!!S.forceCut;
   $('reroll').hidden=S.pickCount<1;$('reroll').disabled=S.reroll<1;$('reroll').textContent='REROLL ('+S.reroll+' LEFT)';
   pickBuild();$('pick').hidden=false;if(!reroll)snd(440,.1,'triangle',.05,220);
@@ -1856,6 +1872,7 @@ function removeCard(id){
   for(const x of [id].concat(CARDS.filter(c=>L(c.id)&&(c.syn&&c.syn.includes(id)||c.needs===id)).map(c=>c.id))){S.lv[x]=0;delete S.enh[x];delete S.ovl[x];delete S.mods[x];delete S.trig[x];S.picks=S.picks.filter(y=>y!==x);delete timers[x]}}
 function choose(i){
   const o=S.offers[i];if(!o||S.phase!=='pick'||performance.now()<pickArm)return;
+  hideCardPv();
   if(o.type==='cut'){removeCard(o.card.id);if(S.forceCut){S.forceCut=false;removeCard('garage');chips();S.pickCount++;$('pick').hidden=true;return resumePlay()}S.cutAt=S.pickCount;snd(260,.2,'sawtooth',.06,-120);chips();return showPick(true)}
   lastShown=S.offers.filter(x=>x!==o&&x.card).map(x=>x.card.id);for(const id of lastShown)passed[id]=(passed[id]||0)+1;
   if(o.trig)S.trig[o.host.id]=o.trig.id;
@@ -1952,6 +1969,9 @@ $('copycode').onclick=()=>copyText(S.code,$('copycode'),$('sheet'));
 addEventListener('hashchange',readHash);readHash();refreshTitle();refreshBoard();buildFeedback();
 $('submitbox').addEventListener('submit',submitScore);
 $('start').onclick=()=>startRun('normal');$('again').onclick=()=>startRun(S.run==='daily'?'daily':'normal');$('skip').onclick=()=>{if(S.mode==='cut'){S.cutAt=S.pickCount;showPick(true)}};
+$('cards').addEventListener('mouseover',e=>showCardPv(e.target.closest('.card')));
+$('cards').addEventListener('focusin',e=>showCardPv(e.target.closest('.card')));
+$('cards').addEventListener('mouseleave',hideCardPv);$('cards').addEventListener('focusout',hideCardPv);
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)choose(+b.dataset.i)});
 $('reroll').onclick=()=>{if(S.reroll>0){S.reroll--;showPick(true)}};
 $('mute').onclick=()=>{muted=!muted;if(musG)musG.gain.value=muted?0:.4;$('mute').textContent=muted?'SOUND OFF':'SOUND ON'};
