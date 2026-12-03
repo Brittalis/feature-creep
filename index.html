@@ -1269,7 +1269,7 @@ function tiltHandler(e){if(e.gamma==null||e.beta==null)return;tilt.x=clamp(e.gam
 async function setTilt(on){
   if(on){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')on=false}catch(_){on=false}}
   if(on&&!tilt.listen){addEventListener('deviceorientation',tiltHandler);tilt.listen=true}
-  tilt.on=on;if(!on)tilt.x=tilt.y=0;tiltLabel();try{localStorage.setItem('fc-tilt',on?'1':'0')}catch(_){}}
+  tilt.on=tilt.want=on;if(!on)tilt.x=tilt.y=0;tiltLabel();try{localStorage.setItem('fc-tilt',on?'1':'0')}catch(_){}}
 if(coarse&&'DeviceOrientationEvent' in window){$('tiltbtn').hidden=false;$('tiltbtn2').hidden=false;$('tiltbtn').onclick=$('tiltbtn2').onclick=()=>setTilt(!tilt.on);tiltLabel();
   if(tilt.want&&typeof DeviceOrientationEvent.requestPermission!=='function')setTilt(true)}
 canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(stick.id!==null){if(e.pointerType==='touch')jumpQ=true;return} // a second finger jumps
