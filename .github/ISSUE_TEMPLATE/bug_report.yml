@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in the game is broken or behaves wrongly.
+title: "Bug: "
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! The in-game **Report bug** button fills in the version and build code for you.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      placeholder: The ball fell through the Floating Island after a double jump.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a run
+        2. Pick Floating Island
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown on the title screen.
+      placeholder: "1.6.8"
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build code
+      description: From COPY BUILD CODE on the game-over screen. Starts with fc2-.
+      placeholder: fc2-...
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 15, Safari

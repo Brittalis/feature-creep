@@ -52,3 +52,8 @@ alter table public.scores drop constraint if exists scores_code_check;
 alter table public.scores add constraint scores_code_check check (char_length(code) <= 600);
 alter table public.feedback drop constraint if exists feedback_code_check;
 alter table public.feedback add constraint feedback_code_check check (char_length(code) <= 600);
+
+-- Feedback kind (1.6.8): Bug / Idea / Other picker on the feedback box. Safe to re-run.
+alter table public.feedback add column if not exists kind text not null default 'other';
+alter table public.feedback drop constraint if exists feedback_kind_check;
+alter table public.feedback add constraint feedback_kind_check check (kind in ('bug','idea','other'));
