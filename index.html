@@ -516,6 +516,7 @@ const isEnv=c=>ENV_SLOTS.includes(c.slot);
 const slotHolder=c=>c.slot&&S.picks.map(id=>byId[id]).find(x=>x.slot===c.slot&&x.id!==c.id);
 // A card is excluded when it, or anything you own, lists the other in `excludes`.
 const excluded=c=>(c.excludes||[]).some(L)||S.picks.some(id=>(byId[id].excludes||[]).includes(c.id));
+const RESPAWN_IMMUNE=2.5; // seconds of immunity after a respawn: no hearts lost, passes through everything but the plate
 const PICK_EVERY=20, BOSS_EVERY=200, BOSS_LEN=30, PICK_DRIFT=15, R0=11, G0=28, MAXH=5;
 const maxH=()=>L('sudden')?1:L('glass')?3:MAXH;
 const VERBS=[{id:'dash',key:'Shift',label:'Dash'},{id:'grapple',key:'E',label:'Hook'},{id:'bomb',key:'F',label:'Bomb'},{id:'blink',key:'Q',label:'Blink'}];
@@ -570,7 +571,8 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.7.1',notes:['Hot Plate zaps now look and sound like zaps: lightning arcs crackle across the plate for a split second, with a longer electric crack.','No scoring or balance changes.']},
+  {v:'1.7.2',notes:['Hot Plate zaps now look and sound like zaps: lightning arcs crackle across the plate for a split second, with a longer electric crack.','No scoring or balance changes.']},
+  {v:'1.7.1',notes:['Respawn immunity: after falling off, the ball blinks for 2.5 s (slowly, then faster) and cannot lose a heart. While blinking it passes through bullies, pins, bosses, meteors, walls, mines, bumpers, the sweeper and turret shots, but still lands on the plate.','Balance change: the old 2.2 s of post-fall protection is now 2.5 s of full immunity, so this version starts a fresh Current Version board.']},
   {v:'1.7.0',notes:['Mobile first: desktop now uses the phone layout. One column of cards, a cleaner HUD without the build chips, and the leaderboard in the title menu.','The round ability and JUMP buttons show on desktop too, with their key under the name, and they fill up as they recharge on every device.','A quick click jumps, like a quick tap on a phone.','Phones show touch hints instead of keyboard keys on the title and pause screens.','No scoring or balance changes.']},
   {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
   {v:'1.6.5',notes:['Fix: the screen no longer goes to sleep during a run, even when steering by tilt. It can sleep again when paused or on the menus.','No scoring or balance changes.']},
@@ -915,7 +917,7 @@ player.ball=new T.Mesh(GEO.sphere,new T.MeshLambertMaterial({map:ballTex}));play
 const GOLD=new T.Color(0xffc21a),gmCache={};
 function gm(id,base){const n=stacks(id,'score');if(!n)return base;const k=id+n;
   if(!gmCache[k]){const m=base.clone();m.color.lerp(GOLD,.3);m.emissive=GOLD.clone();m.emissiveIntensity=.2+.2*n;gmCache[k]=m}return gmCache[k]}
-Object.assign(player,{inv:0,dashT:0,dashCd:0,slam:false,coyote:0,face:new V3(0,0,-1)});
+Object.assign(player,{inv:0,ghost:0,dashT:0,dashCd:0,slam:false,coyote:0,face:new V3(0,0,-1)});
 player.p.set(0,.6,0);
 
 /* ---------- entities ---------- */
@@ -1170,7 +1172,7 @@ function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;
 function ghost(p,r,color){if(ghosts.length>40)return;const m=new T.Mesh(GEO.sphere,new T.MeshBasicMaterial({color,transparent:true,opacity:.45}));m.scale.setScalar(r);m.position.copy(p);world.add(m);ghosts.push({mesh:m,t:0,r})}
 function shockwave(x,z,rad,force,skipPlayer,heavy){
   ringFx(x,z,rad); if(heavy){ringFx(x,z,rad*.7,0xffd23f);ringFx(x,z,rad*1.25,0xff9140)} shake=Math.max(shake,heavy?.7:.35);
-  for(const b of bodies){if(skipPlayer&&b===player)continue;const dx=b.p.x-x,dz=b.p.z-z,d=Math.hypot(dx,dz);
+  for(const b of bodies){if((skipPlayer||player.ghost>0)&&b===player)continue;const dx=b.p.x-x,dz=b.p.z-z,d=Math.hypot(dx,dz);
     if(d>rad+b.r||b.p.y>4)continue;if(b.kind==='crate'){smash(b);continue}const k=force*(1-.5*d/rad)/Math.sqrt(b.m),n=d>.01?1/d:0,a=rand(0,6.28);
     b.v.x+=(n?dx*n:Math.cos(a))*k;b.v.z+=(n?dz*n:Math.sin(a))*k;b.v.y+=k*.45}
 }
@@ -1258,9 +1260,10 @@ function hurt(dx,dz){if(player.inv>0||S.phase!=='play')return;loseHeart();player
   if(S.hearts<=0||S.clock<=0&&L('countdown'))gameOver()}
 function fell(b){
   const[rx,rz]=ARENA.nearest(b.p.x,b.p.z,0);tmp.set(rx,.6,rz);
-  if(b===player){loseHeart();shake=.7;hitStop(.06,.3);flash();emit('hit');snd(220,.4,'sawtooth',.08,-180);S.lastFall=S.t;ev.flipPending=false;
+  if(b===player){if(player.ghost>0){const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,8+ARENA.fy(sx,sz),sz);player.v.set(0,0,0);return} // still immune: put it back, no heart lost
+    loseHeart();shake=.7;hitStop(.06,.3);flash();emit('hit');snd(220,.4,'sawtooth',.08,-180);S.lastFall=S.t;ev.flipPending=false;
     if(S.hearts<=0||L('countdown')&&S.clock<=0){gameOver();return}
-    {const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,8+ARENA.fy(sx,sz),sz)}player.v.set(0,0,0);player.inv=2.2;player.slam=false;banner('Fell off');return}
+    {const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,8+ARENA.fy(sx,sz),sz)}player.v.set(0,0,0);player.inv=player.ghost=RESPAWN_IMMUNE;player.slam=false;banner('Fell off');return}
   b.dead=true;world.remove(b.mesh);
   if(b.kind==='boss'){S.bossDown=true;bossPay(300,tmp.clone());banner('Boss down!');hitStop(.15,.7);return}
   if(b.kind==='boulder'||b.kind==='ball'||b.kind==='crate')return;
@@ -1473,7 +1476,7 @@ function update(dt){
   if(actQ.grapple&&L('grapple')&&cds.grapple<=0)doGrapple();
   if(actQ.bomb&&L('bomb')&&cds.bomb<=0)doBomb();
   if(actQ.blink&&L('blink')&&cds.blink<=0)doBlink();
-  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;
+  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;player.ghost=Math.max(0,player.ghost-dt);
 
   // --- rule spawns
   if(L('sumo')){const cap=Math.round(5*mv('sumo','count'));timers.dummy-=dt;
@@ -1505,7 +1508,7 @@ function update(dt){
       const safe=!onPlate(player);for(const b of bodies)if(b!==player&&onPlate(b))b.v.y=7;
       if(safe){const rk=L('rocket');add(PAY.lava,'lava',player.p.clone(),rk?3:1);if(rk){player.v.y=17;snd(300,.5,'sawtooth',.06,1200)}}else if(player.inv<=0){hurt(0,0);player.v.y=8}}}
   const mrad=3*mv('mines','size');
-  for(const mn of mines){mn.t+=dt;if(L('polarity')){const dx=mn.p.x-player.p.x,dz=mn.p.z-player.p.z,d=Math.hypot(dx,dz)||1;if(d<5){mn.p.x+=dx/d*3*dt;mn.p.z+=dz/d*3*dt}}let hit=null;if(mn.t>.7)for(const b of bodies){if(b.p.y-b.r<.8&&Math.hypot(b.p.x-mn.p.x,b.p.z-mn.p.z)<b.r+.45){hit=b;break}}
+  for(const mn of mines){mn.t+=dt;if(L('polarity')){const dx=mn.p.x-player.p.x,dz=mn.p.z-player.p.z,d=Math.hypot(dx,dz)||1;if(d<5){mn.p.x+=dx/d*3*dt;mn.p.z+=dz/d*3*dt}}let hit=null;if(mn.t>.7)for(const b of bodies){if(b===player&&player.ghost>0)continue;if(b.p.y-b.r<.8&&Math.hypot(b.p.x-mn.p.x,b.p.z-mn.p.z)<b.r+.45){hit=b;break}}
     if(hit){mn.dead=true;burst(mn.p,0xff9140,10);snd(70,.3,'sawtooth',.1,-20);nz(.35,.28,'lowpass',800,100);if(hit===player)hurt(player.p.x-mn.p.x,player.p.z-mn.p.z);shockwave(mn.p.x,mn.p.z,mrad,13,false)}
     else if(mn.t>6||!ARENA.on(mn.p.x,mn.p.z)){mn.dead=true;if(mn.t>6)add(PAY.mines,'mines',mn.p.clone())}
     if(mn.dead)world.remove(mn.mesh)}
@@ -1561,7 +1564,7 @@ function update(dt){
   // --- body collisions
   const rest=bouncy?1.25:.55;
   for(let i=0;i<bodies.length;i++){const a=bodies[i];if(a.dead)continue;
-    for(let j=i+1;j<bodies.length;j++){const b=bodies[j];if(b.dead)continue;
+    for(let j=i+1;j<bodies.length;j++){const b=bodies[j];if(b.dead||player.ghost>0&&(a===player||b===player))continue;
       const dx=b.p.x-a.p.x,dy=b.p.y-a.p.y,dz=b.p.z-a.p.z,min=a.r+b.r,d2=dx*dx+dy*dy+dz*dz;
       if(d2>=min*min||d2<1e-6)continue;
       if(a===player&&b.kind==='runner'){b.dead=true;world.remove(b.mesh);add(PAY.tag,'tag',b.p.clone(),L('mirrormatch')&&ev.mirrorT>0?3:1);burst(b.p,0xffd23f,10);hitStop(.04);snd(1040,.15,'square',.05,500);continue}
@@ -1581,7 +1584,7 @@ function update(dt){
   // --- bumpers
   const bk=8*mv('bumpers','force');
   for(const bm of bumpers){bm.hot-=dt;const active=ARENA.on(bm.p.x,bm.p.z,.4);bm.mesh.visible=active;bm.mesh.material=bm.hot>0?MAT.bumperHot:MAT.bumper;if(!active)continue;
-    for(const b of bodies){if(b.p.y>1.5+b.r)continue;const dx=b.p.x-bm.p.x,dz=b.p.z-bm.p.z,d=Math.hypot(dx,dz),min=.75+b.r;if(d>=min||d<1e-4)continue;
+    for(const b of bodies){if(b.p.y>1.5+b.r||b===player&&player.ghost>0)continue;const dx=b.p.x-bm.p.x,dz=b.p.z-bm.p.z,d=Math.hypot(dx,dz),min=.75+b.r;if(d>=min||d<1e-4)continue;
       const nx=dx/d,nz=dz/d;b.p.x=bm.p.x+nx*min;b.p.z=bm.p.z+nz*min;const vn=b.v.x*nx+b.v.z*nz;if(vn<0){b.v.x-=2*vn*nx;b.v.z-=2*vn*nz}
       b.v.x+=nx*bk;b.v.z+=nz*bk;b.v.y+=2;bm.hot=.12;if(b===player){if(L('tabletilt')&&S.t-(bm.paidT??-9)>.5){bm.paidT=S.t;add(5,'tabletilt',b.p.clone())}snd(880,.07,'square',.05);shake=Math.max(shake,.2)}}}
 
@@ -1590,7 +1593,7 @@ function update(dt){
     laserA+=w*dt;laserPivot.rotation.y=-laserA;const pa=Math.atan2(player.p.z,player.p.x),pr=Math.hypot(player.p.x,player.p.z),LR=R*ARENA.ext;
     for(const m of arms){const off=m.userData.i*6.283/n;m.scale.set(LR,.3,.3);m.position.set(Math.cos(off)*LR/2,.45,Math.sin(off)*LR/2);m.rotation.y=-off;
       const a=laserA+off,cx=Math.cos(a),cz=Math.sin(a);
-      for(const b of bodies){if(b.cd>0||b.p.y-b.r>.62)continue;const along=clamp(b.p.x*cx+b.p.z*cz,0,LR),px=b.p.x-cx*along,pz=b.p.z-cz*along;
+      for(const b of bodies){if(b.cd>0||b.p.y-b.r>.62||b===player&&player.ghost>0)continue;const along=clamp(b.p.x*cx+b.p.z*cz,0,LR),px=b.p.x-cx*along,pz=b.p.z-cz*along;
         if(Math.hypot(px,pz)>b.r+.18)continue;const k=(9+along*w*.8)/Math.sqrt(b.m);b.v.x+=-cz*k+cx*3;b.v.z+=cx*k+cz*3;b.v.y+=5.5;b.cd=.45;
         if(b===player){snd(110,.2,'sawtooth',.08,200);shake=.5}}
       const diff=wrap(pa-a),prev=m.userData.d;m.userData.d=diff;if(prev>0&&diff<=0&&prev<1)nz(.18,.05,'bandpass',900,300);
@@ -1686,7 +1689,7 @@ function update(dt){
     const h=Math.min(clamp(w.t/.8,0,1),clamp((w.life-w.t)/.6,0,1));
     w.mesh.scale.y=Math.max(.05,h*2.2);w.mesh.position.y=Math.max(.03,h*1.1);
     if(w.t>.3&&h>.5){const c=Math.cos(w.yaw),sn=Math.sin(w.yaw),L2=w.len/2;
-      for(const b of bodies){if(b.dead||b.p.y>2.4)continue;const dx=b.p.x-w.x,dz=b.p.z-w.z,u=dx*c+dz*sn,v=-dx*sn+dz*c;let nu=u-clamp(u,-L2,L2),nv=v-clamp(v,-.3,.3);const dd=Math.hypot(nu,nv);
+      for(const b of bodies){if(b.dead||b.p.y>2.4||b===player&&player.ghost>0)continue;const dx=b.p.x-w.x,dz=b.p.z-w.z,u=dx*c+dz*sn,v=-dx*sn+dz*c;let nu=u-clamp(u,-L2,L2),nv=v-clamp(v,-.3,.3);const dd=Math.hypot(nu,nv);
         if(dd>=b.r)continue;let pen;if(dd<1e-4){nu=0;nv=v>=0?1:-1;pen=.3-Math.abs(v)+b.r}else{nu/=dd;nv/=dd;pen=b.r-dd}
         const nx=nu*c-nv*sn,nz=nu*sn+nv*c;b.p.x+=nx*pen;b.p.z+=nz*pen;const vn=b.v.x*nx+b.v.z*nz;if(vn<0){b.v.x-=1.4*vn*nx;b.v.z-=1.4*vn*nz}}}
     if(w.t>=w.life){wallG.remove(w.mesh);walls.splice(i,1);if(!walls.length&&(S.hitN||0)===ev.wallHit)add(PAY.walls,'walls',player.p.clone())}}
@@ -1728,7 +1731,9 @@ function visuals(dt,rdt){
   for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i];g.t+=rdt*4;g.mesh.material.opacity=.45*(1-g.t);g.mesh.scale.setScalar(g.r*(1-g.t*.5));if(g.t>=1){world.remove(g.mesh);ghosts.splice(i,1)}}
   const sp=Math.hypot(player.v.x,player.v.z);
   if(sp>.05){tmp.set(player.v.z,0,-player.v.x).normalize();player.ball.rotateOnWorldAxis(tmp,sp*dt/player.r)}
-  player.mesh.visible=!(player.inv>0&&S.phase==='play'&&Math.floor(S.t*18)%2);
+  if(player.ghost>0&&S.phase==='play'){const e=RESPAWN_IMMUNE-player.ghost; // respawn blink: 3 Hz speeding up to 14 Hz, solid when it ends
+    player.mesh.visible=Math.floor(2*(3*e+5.5*e*e/RESPAWN_IMMUNE))%2===0}
+  else player.mesh.visible=!(player.inv>0&&S.phase==='play'&&Math.floor(S.t*18)%2);
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=rdt*2.6;r.mesh.scale.setScalar(.3+r.rad*r.t);r.mesh.material.opacity=1-r.t;if(r.t>=1){world.remove(r.mesh);rings.splice(i,1)}}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=rdt;p.v.y-=20*rdt;p.mesh.position.addScaledVector(p.v,rdt);p.mesh.rotation.x+=rdt*9;if(p.t>.7){world.remove(p.mesh);parts.splice(i,1)}}
   debris.rotation.y+=rdt*.02;pickupVisuals(rdt);
@@ -2018,7 +2023,7 @@ function startRun(mode,data){
   Object.assign(S,{run:mode,day:today(),seed:mode==='daily'?today():mode==='code'?data.seed:(Math.random()*2147483647)|0,code:'',
     picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,earned:0,pickBase:0,koSince:0,lapN:0,cleanT:0,unbanked:0,clock:60,peak:0,rentT:60,rentBase:0,infl:1,inflF:1,forceCut:false,lastMod:null,nextOffers:null,pickLeft:1,reroll:1,rrN:{},enh:{},ovl:{},copies:freshCopies(),mcop:Object.assign({},MOD_COPIES),pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:BOSS_EVERY,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99});
   lastShown=[];passed={};lbPosted=false;seedRng(S.seed);buildSky(S.seed);musicSetup();
-  resetRunState();player.p.set(0,player.r,0);player.v.set(0,0,0);
+  resetRunState();player.p.set(0,player.r,0);player.v.set(0,0,0);player.ghost=0;
   $('title').hidden=true;$('over').hidden=true;$('pick').hidden=true;$('hud').hidden=false;hudCache='';
   if(mode==='code'){for(const c of data.cards){S.lv[c.id]=1;S.picks.push(c.id);if(Object.keys(c.mods).length)S.mods[c.id]=c.mods;if(c.trig)S.trig[c.id]=c.trig;if(c.enh)S.enh[c.id]=true;if(c.ovl)S.ovl[c.id]=true}
     S.pickCount=S.cutAt=S.picks.length;chips();return resumePlay()}
