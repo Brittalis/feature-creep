@@ -515,7 +515,7 @@ const isEnv=c=>ENV_SLOTS.includes(c.slot);
 const slotHolder=c=>c.slot&&S.picks.map(id=>byId[id]).find(x=>x.slot===c.slot&&x.id!==c.id);
 // A card is excluded when it, or anything you own, lists the other in `excludes`.
 const excluded=c=>(c.excludes||[]).some(L)||S.picks.some(id=>(byId[id].excludes||[]).includes(c.id));
-const RESPAWN_IMMUNE=1; // seconds of immunity after a respawn: no hearts lost, passes through everything but the plate
+const RESPAWN_IMMUNE=2.5; // seconds of immunity after a respawn: no hearts lost, passes through everything but the plate
 const PICK_EVERY=20, BOSS_EVERY=200, BOSS_LEN=30, PICK_DRIFT=15, R0=11, G0=28, MAXH=5;
 const maxH=()=>L('sudden')?1:L('glass')?3:MAXH;
 const VERBS=[{id:'dash',key:'Shift',label:'Dash'},{id:'grapple',key:'E',label:'Hook'},{id:'bomb',key:'F',label:'Bomb'},{id:'blink',key:'Q',label:'Blink'}];
@@ -570,7 +570,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.6.7',notes:['Respawn immunity: after falling off, the ball blinks for 1 s (slowly, then faster) and cannot lose a heart. While blinking it passes through bullies, pins, bosses, meteors, walls, mines, bumpers, the sweeper and turret shots, but still lands on the plate.','Balance change: the old 2.2 s of post-fall protection is now this 1 s of full immunity, so this version starts a fresh Current Version board.']},
+  {v:'1.6.7',notes:['Respawn immunity: after falling off, the ball blinks for 2.5 s (slowly, then faster) and cannot lose a heart. While blinking it passes through bullies, pins, bosses, meteors, walls, mines, bumpers, the sweeper and turret shots, but still lands on the plate.','Balance change: the old 2.2 s of post-fall protection is now 2.5 s of full immunity, so this version starts a fresh Current Version board.']},
   {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
   {v:'1.6.5',notes:['Fix: the screen no longer goes to sleep during a run, even when steering by tilt. It can sleep again when paused or on the menus.','No scoring or balance changes.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
