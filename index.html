@@ -695,6 +695,7 @@ const REPO_URL='https://github.com/Brittalis/feature-creep';
 function reportUrl(kind){const code=S.phase==='over'?S.code:(S.picks&&S.picks.length?encodeBuild():''),
   q=new URLSearchParams({template:kind==='bug'?'bug_report.yml':'feature_idea.yml',version:GAME_VERSION,build:(code||'').slice(0,600),runtime:S.t?mmss(S.t):''});
   return REPO_URL+'/issues/new?'+q}
+function setReportLinks(){document.querySelectorAll('a.report').forEach(a=>{a.href=reportUrl(a.dataset.kind)})}  // set when a screen opens, so middle-click, long-press and 'open in new tab' reach the form too
 document.querySelectorAll('a.report').forEach(a=>a.addEventListener('click',()=>{a.href=reportUrl(a.dataset.kind)}));
 const lbSubmit=async row=>(await lbFetch('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)}));
 async function lbRank(score){const r=await lbFetch('scores?select=id&score=gt.'+(score|0)+(lbTab==='ver'?verFilter:''),{method:'HEAD',headers:{Prefer:'count=exact'}});
@@ -1865,6 +1866,7 @@ function buildTracker(){
   for(const b of $('tbtns').children)if(abl[b.dataset.a])abl[b.dataset.a].btn=b;
 }
 function pause(){if(S.phase!=='play')return;S.phase='pause';
+  setReportLinks();
   $('pausekeys').innerHTML=coarse?'Drag to roll · tap to jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.label.toUpperCase()}</kbd> ${v.label.toLowerCase()}`).join(''):'<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
   $('pauselist').innerHTML=S.picks.map(id=>buildCardHTML(id).replace('<div class="pc"',`<div class="pc" tabindex="0" role="button" data-id="${id}"`)).join('');
   pausePin=null;showPauseTip(null);
@@ -2118,7 +2120,7 @@ function gameOver(){
   S.code=encodeBuild();try{if(S.picks.length)location.hash=S.code}catch(e){}
   setupSubmit(sc);
   $('gamename').textContent=gameTitle();$('finalscore').textContent=fmt(sc);$('sheet').textContent=buildSheet();
-  $('copy').textContent='COPY BUILD SHEET';$('copycode').textContent='COPY BUILD CODE';$('over').hidden=false;canvas.style.filter='';stopT=slowT=0;$('touch').hidden=true;snd(200,.6,'sawtooth',.08,-150);
+  $('copy').textContent='COPY BUILD SHEET';$('copycode').textContent='COPY BUILD CODE';$('over').hidden=false;setReportLinks();canvas.style.filter='';stopT=slowT=0;$('touch').hidden=true;snd(200,.6,'sawtooth',.08,-150);
 }
 function startRun(mode,data){
   if(typeof mode!=='string')mode='normal';audioInit();
