@@ -208,7 +208,7 @@ a.btn{text-decoration:none;display:inline-block}
 #lb{position:static;width:100%;max-width:360px;box-sizing:border-box}
 #chips,#phase .cnt{display:none}
 #phase{font-size:11px;white-space:nowrap}
-#tracker{top:84px}
+#tracker{top:calc(84px + env(safe-area-inset-top,0px))}
 #cards{flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-width:520px;gap:14px}
 .card{flex:none;max-width:none;padding:10px 12px 12px;gap:4px;transform:none!important;box-shadow:5px 5px 0 var(--ink)}
 .card .name{font-size:19px} .card .desc{min-height:0;font-size:14px}
