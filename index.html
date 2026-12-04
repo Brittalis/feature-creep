@@ -569,7 +569,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.6.7',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
+  {v:'1.6.7',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
   {v:'1.6.3',notes:['Tilt steering can now be toggled from the title screen, not just the pause menu.','On iOS, Start re-asks motion permission if tilt was left on.','No scoring or balance changes.']},
   {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
@@ -1527,7 +1527,7 @@ function update(dt){
       if(ARENA.sh.fy){const e=.3,sx=(ARENA.fy(b.p.x+e,b.p.z)-ARENA.fy(b.p.x-e,b.p.z))/(2*e),sz=(ARENA.fy(b.p.x,b.p.z+e)-ARENA.fy(b.p.x,b.p.z-e))/(2*e);b.v.x-=sx*g*.55*dt;b.v.z-=sz*g*.55*dt}
       if(b===player&&player.slam){player.slam=false;shockwave(b.p.x,b.p.z,5*mv('slam','size')*(L('aftershock')?1.5:1),15*mv('slam','force'),true,stacks('slam','force')>0);snd(70,.3,'sine',.14,-30);b.v.y=0;player.q=.5;hitStop(.05);
         if(L('surfer')){const sr=5*mv('slam','size');for(const o of bodies)if(o.kind==='boulder'&&!o.dead&&Math.hypot(o.p.x-b.p.x,o.p.z-b.p.z)<sr){o.dead=true;world.remove(o.mesh);burst(o.p,0x8a7a6a,10);add(PAY.stampede*.5,'stampede',o.p.clone())}}}
-      else if(bouncy&&impact>3){b.v.y=impact*.72}else if(b.kind==='ball'&&impact>.8){b.v.y=impact*.55}else b.v.y=0;
+      else if(bouncy&&impact>3){b.v.y=impact*.72}else if(b.kind==='ball'&&impact>2){b.v.y=impact*.25;b.v.x*=.6;b.v.z*=.6}else if(b.kind==='ball'){b.v.y=0;b.v.x*=.5;b.v.z*=.5}else b.v.y=0;
       b.g=true;
       {const rm=ARENA.rampAt(b.p.x,b.p.z);b.slide=!!rm&&fl>.3;if(b.slide){b.v.x+=rm.c*16*dt;b.v.z+=rm.s*16*dt}} // slides carry you down
       if(impact>6){if(b===player){player.q=Math.max(player.q,Math.min(.45,impact*.03));burst(b.p,0xf3ecdc,4)}
