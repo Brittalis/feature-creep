@@ -579,7 +579,8 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.7.2',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
+  {v:'1.7.4',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
+  {v:'1.7.2',notes:['Fix: right-clicking the game no longer locks the ball rolling in one direction. Right and middle clicks no longer steer, and the browser menu stays closed over the game.','Steering now resets if the pointer is lost, such as when you switch windows.','No scoring or balance changes.']},
   {v:'1.7.1',notes:['Respawn immunity: after falling off, the ball blinks for 2.5 s (slowly, then faster) and cannot lose a heart. While blinking it passes through bullies, pins, bosses, meteors, walls, mines, bumpers, the sweeper and turret shots, but still lands on the plate.','Balance change: the old 2.2 s of post-fall protection is now 2.5 s of full immunity, so this version starts a fresh Current Version board.']},
   {v:'1.7.0',notes:['Mobile first: desktop now uses the phone layout. One column of cards, a cleaner HUD without the build chips, and the leaderboard in the title menu.','The round ability and JUMP buttons show on desktop too, with their key under the name, and they fill up as they recharge on every device.','A quick click jumps, like a quick tap on a phone.','Phones show touch hints instead of keyboard keys on the title and pause screens.','No scoring or balance changes.']},
   {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
@@ -1307,7 +1308,8 @@ async function setTilt(on){
   tilt.on=tilt.want=on;if(!on)tilt.x=tilt.y=0;tiltLabel();try{localStorage.setItem('fc-tilt',on?'1':'0')}catch(_){}}
 if(coarse&&'DeviceOrientationEvent' in window){$('tiltbtn').hidden=false;$('tiltbtn2').hidden=false;$('tiltbtn').onclick=$('tiltbtn2').onclick=()=>setTilt(!tilt.on);tiltLabel();
   if(tilt.want&&typeof DeviceOrientationEvent.requestPermission!=='function')setTilt(true)}
-canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(stick.id!==null){if(e.pointerType==='touch')jumpQ=true;return} // a second finger jumps
+canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(e.pointerType==='mouse'&&e.button!==0)return; // right/middle click never steers (#38)
+  if(stick.id!==null){if(e.pointerType==='touch')jumpQ=true;return} // a second finger jumps
   stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t0=performance.now();stick.maxd=0;
   const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.hidden=false;sb.style.left=(e.clientX-r.left)+'px';sb.style.top=(e.clientY-r.top)+'px';
   $('touch').hidden=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
@@ -1317,6 +1319,9 @@ const endStick=e=>{ // a quick tap or click anywhere jumps, on every device
   if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
   stick.id=null;stick.x=stick.y=0;$('stickbase').hidden=true;$('stickknob').style.transform=''};
 canvas.addEventListener('pointerup',endStick);canvas.addEventListener('pointercancel',endStick);
+canvas.addEventListener('lostpointercapture',endStick);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('blur',()=>endStick({pointerId:stick.id,type:'blur'})); // alt-tab or a context menu elsewhere resets steering
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endStick({pointerId:stick.id,type:'blur'})});
 addEventListener('pointerup',()=>{jumpHeld=false});
 $('tbtns').addEventListener('pointerdown',e=>{const b=e.target.closest('.tbtn');if(!b)return;e.preventDefault();if(b.dataset.a==='jump'){jumpQ=true;jumpHeld=true}else actQ[b.dataset.a]=true});
 
