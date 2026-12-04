@@ -143,6 +143,12 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
 .fbform summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 .fbform textarea{font:500 15px var(--body);padding:9px 12px;border:3px solid var(--paper);background:var(--ink);color:var(--paper);min-height:84px;resize:vertical;width:100%;box-sizing:border-box}
 .fbform .eyebrow{text-align:center}
+.fbkind{display:flex;gap:6px;justify-content:center;border:0;margin:0;padding:0}
+.fbkind label{cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.1em;padding:8px 12px;border:2px solid var(--paper);min-height:20px}
+.fbkind input{position:absolute;opacity:0;pointer-events:none}
+.fbkind label:has(input:checked){background:var(--paper);color:var(--ink)}
+.fbkind label:has(input:focus-visible){outline:2px solid var(--sun);outline-offset:2px}
+a.btn{text-decoration:none;display:inline-block}
 #pickbuild{max-width:980px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:12px;margin-top:6px}
 #pickbuild .chip{display:inline-block;padding:2px 8px;border:2px solid var(--ink);background:var(--c);color:var(--ink);font:700 12px var(--body);cursor:help}
 #pickbuild .chip:hover,#pickbuild .chip:focus-visible,#pickbuild .chip.on{outline:3px solid var(--paper);outline-offset:1px}
@@ -296,6 +302,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
       <button id="musbtn" class="btn ghost" type="button">MUSIC: ON</button>
       <button id="endrun" class="btn ghost" type="button">END RUN</button>
     </div>
+    <div class="rowbtns"><a class="btn ghost report" data-kind="bug" href="#" target="_blank" rel="noopener">REPORT BUG</a><a class="btn ghost report" data-kind="idea" href="#" target="_blank" rel="noopener">SUGGEST IDEA</a></div>
   </div>
 
   <div id="over" class="overlay gutter" hidden>
@@ -319,6 +326,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
       <button id="copycode" class="btn ghost" type="button">COPY BUILD CODE</button>
       <button id="copy" class="btn ghost" type="button">COPY BUILD SHEET</button>
     </div>
+    <div class="rowbtns"><a class="btn ghost report" data-kind="bug" href="#" target="_blank" rel="noopener">REPORT BUG</a><a class="btn ghost report" data-kind="idea" href="#" target="_blank" rel="noopener">SUGGEST IDEA</a></div>
   </div>
 </div>
 
@@ -595,6 +603,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
   {v:'1.7.5',notes:['Your build: hover, tab to or tap any card in your build at a pick to read the full card (type, rarity, description, modifiers) in a panel under the chips. It never covers the offered cards or reroll.','The panel also plays the card\'s preview clip, when it has one.','Pause screen: each card now shows its rarity and what its modifiers do. Hover, tab to or tap one to watch its preview.','No scoring or balance changes.']},
   {v:'1.7.4',notes:['Separate Sound effects and Music toggles on the title screen and in the pause menu. Each is remembered between visits.','The HUD SOUND button still mutes everything at once.','No scoring or balance changes.']},
@@ -670,13 +679,24 @@ async function lbFetch(path,opts={}){
 const lbTop=async()=>(await lbFetch('scores?select=name,score,sprints,mode,code,version&order=score.desc,id.asc&limit=10'+(lbTab==='ver'?verFilter:''))).json();
 // Feedback box: one insert-only table (see leaderboard.sql). Hidden along with the leaderboard until LB is filled in.
 function buildFeedback(){if(!LB.url||!LB.key)return;
-  document.querySelectorAll('.fbhost').forEach(h=>{h.innerHTML=`<details class="fbform"><summary>Send feedback</summary>
-    <form><label class="sr">Feedback</label><textarea maxlength="1000" placeholder="Want to complain? Suggest a feature? Anything goes."></textarea>
+  document.querySelectorAll('.fbhost').forEach((h,hi)=>{h.innerHTML=`<details class="fbform"><summary>Send feedback</summary>
+    <form><fieldset class="fbkind"><legend class="sr">Kind</legend>${['bug','idea','other'].map((k,i)=>`<label><input type="radio" name="fbkind${hi}" value="${k}"${i===2?' checked':''}><span>${k.toUpperCase()}</span></label>`).join('')}</fieldset>
+    <label class="sr">Feedback</label><textarea maxlength="1000" placeholder="Want to complain? Suggest a feature? Anything goes."></textarea>
     <button class="btn alt" type="submit">Send</button><div class="eyebrow fbmsg"></div></form></details>`;
     const f=h.querySelector('form'),ta=f.querySelector('textarea'),msg=f.querySelector('.fbmsg');
     f.onsubmit=async e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;msg.textContent='Sending…';
-      try{await lbFetch('feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({message:t.slice(0,1000),version:GAME_VERSION,code:(S.code||encodeBuild()||'').slice(0,600)})});ta.value='';msg.textContent='Thanks! Got it.'}
+      const kind=(f.querySelector('input:checked')||{}).value||'other',row={message:t.slice(0,1000),version:GAME_VERSION,code:(S.code||encodeBuild()||'').slice(0,600)},extra={kind,duration:Math.max(0,Math.round(S.t||0))},
+        send=r=>lbFetch('feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(r)});
+      // Falls back to tagging the message if the kind/duration migration (leaderboard.sql) has not been run yet.
+      try{await send({...row,...extra}).catch(e=>/HTTP 400/.test(e.message)?send({...row,message:('['+kind+' '+mmss(extra.duration)+'] '+row.message).slice(0,1000)}):Promise.reject(e));ta.value='';msg.textContent='Thanks! Got it.'}
       catch(_){msg.textContent='Could not send. Try again later.'}}})}
+// Report bug / Suggest idea: open the GitHub issue form with version and build code prefilled (field ids in .github/ISSUE_TEMPLATE).
+const REPO_URL='https://github.com/Brittalis/feature-creep';
+function reportUrl(kind){const code=S.phase==='over'?S.code:(S.picks&&S.picks.length?encodeBuild():''),
+  q=new URLSearchParams({template:kind==='bug'?'bug_report.yml':'feature_idea.yml',version:GAME_VERSION,build:(code||'').slice(0,600),runtime:S.t?mmss(S.t):''});
+  return REPO_URL+'/issues/new?'+q}
+function setReportLinks(){document.querySelectorAll('a.report').forEach(a=>{a.href=reportUrl(a.dataset.kind)})}  // set when a screen opens, so middle-click, long-press and 'open in new tab' reach the form too
+document.querySelectorAll('a.report').forEach(a=>a.addEventListener('click',()=>{a.href=reportUrl(a.dataset.kind)}));
 const lbSubmit=async row=>(await lbFetch('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)}));
 async function lbRank(score){const r=await lbFetch('scores?select=id&score=gt.'+(score|0)+(lbTab==='ver'?verFilter:''),{method:'HEAD',headers:{Prefer:'count=exact'}});
   const m=/\/(\d+)$/.exec(r.headers.get('content-range')||'');return m?+m[1]+1:null}
@@ -1846,6 +1866,7 @@ function buildTracker(){
   for(const b of $('tbtns').children)if(abl[b.dataset.a])abl[b.dataset.a].btn=b;
 }
 function pause(){if(S.phase!=='play')return;S.phase='pause';
+  setReportLinks();
   $('pausekeys').innerHTML=coarse?'Drag to roll · tap to jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.label.toUpperCase()}</kbd> ${v.label.toLowerCase()}`).join(''):'<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
   $('pauselist').innerHTML=S.picks.map(id=>buildCardHTML(id).replace('<div class="pc"',`<div class="pc" tabindex="0" role="button" data-id="${id}"`)).join('');
   pausePin=null;showPauseTip(null);
@@ -2099,7 +2120,7 @@ function gameOver(){
   S.code=encodeBuild();try{if(S.picks.length)location.hash=S.code}catch(e){}
   setupSubmit(sc);
   $('gamename').textContent=gameTitle();$('finalscore').textContent=fmt(sc);$('sheet').textContent=buildSheet();
-  $('copy').textContent='COPY BUILD SHEET';$('copycode').textContent='COPY BUILD CODE';$('over').hidden=false;canvas.style.filter='';stopT=slowT=0;$('touch').hidden=true;snd(200,.6,'sawtooth',.08,-150);
+  $('copy').textContent='COPY BUILD SHEET';$('copycode').textContent='COPY BUILD CODE';$('over').hidden=false;setReportLinks();canvas.style.filter='';stopT=slowT=0;$('touch').hidden=true;snd(200,.6,'sawtooth',.08,-150);
 }
 function startRun(mode,data){
   if(typeof mode!=='string')mode='normal';audioInit();
