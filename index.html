@@ -230,6 +230,8 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
       <button id="start" class="btn" type="button">Start the build</button>
       <button id="daily" class="btn alt" type="button">Daily build</button>
       <button id="tiltbtn2" class="btn ghost" type="button" hidden>TILT: OFF</button>
+      <button id="sfxbtn2" class="btn ghost" type="button">SFX: ON</button>
+      <button id="musbtn2" class="btn ghost" type="button">MUSIC: ON</button>
     </div>
     <form id="codeform" class="rowbtns">
       <label class="sr" for="codein">Build code</label>
@@ -273,6 +275,8 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <div class="rowbtns">
       <button id="resume" class="btn" type="button">Resume</button>
       <button id="tiltbtn" class="btn ghost" type="button" hidden>TILT: OFF</button>
+      <button id="sfxbtn" class="btn ghost" type="button">SFX: ON</button>
+      <button id="musbtn" class="btn ghost" type="button">MUSIC: ON</button>
       <button id="endrun" class="btn ghost" type="button">END RUN</button>
     </div>
   </div>
@@ -574,7 +578,8 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.7.4',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
+  {v:'1.7.5',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
+  {v:'1.7.4',notes:['Separate Sound effects and Music toggles on the title screen and in the pause menu. Each is remembered between visits.','The HUD SOUND button still mutes everything at once.','No scoring or balance changes.']},
   {v:'1.7.3',notes:['Fix: standing on a Floating Island (or a flood pad) no longer drops you through it when a pit, crack or crumbled tile opens underneath. Rolling off the edge over a hole still drops you in.','Floating Islands, flood pads and the Mezzanine upper plate now cast a soft shadow straight down, so you can see where they are from above.','No scoring or balance changes.']},
   {v:'1.7.2',notes:['Fix: right-clicking the game no longer locks the ball rolling in one direction. Right and middle clicks no longer steer, and the browser menu stays closed over the game.','Steering now resets if the pointer is lost, such as when you switch windows.','No scoring or balance changes.']},
   {v:'1.7.1',notes:['Respawn immunity: after falling off, the ball blinks for 2.5 s (slowly, then faster) and cannot lose a heart. While blinking it passes through bullies, pins, bosses, meteors, walls, mines, bumpers, the sweeper and turret shots, but still lands on the plate.','Balance change: the old 2.2 s of post-fall protection is now 2.5 s of full immunity, so this version starts a fresh Current Version board.']},
@@ -1205,8 +1210,18 @@ function banner(text){const b=$('banner');b.textContent=text;b.classList.remove(
 
 /* ---------- audio ---------- */
 let AC=null,muted=false,sfxG=null,musG=null,noiseBuf=null;
+// Sound effects and music each have their own remembered toggle. The HUD button is a quick mute-all on top of both (not remembered).
+const aud={sfx:true,mus:true};
+try{aud.sfx=localStorage.getItem('fc-sfx')!=='0';aud.mus=localStorage.getItem('fc-mus')!=='0'}catch(_){}
+const sfxOn=()=>!muted&&aud.sfx,musOn=()=>!muted&&aud.mus;
+function audioApply(){if(musG)musG.gain.value=musOn()?.4:0;
+  const a='SFX: '+(aud.sfx?'ON':'OFF'),m='MUSIC: '+(aud.mus?'ON':'OFF');
+  $('sfxbtn').textContent=$('sfxbtn2').textContent=a;$('musbtn').textContent=$('musbtn2').textContent=m;
+  for(const id of['sfxbtn','sfxbtn2'])$(id).setAttribute('aria-pressed',aud.sfx);for(const id of['musbtn','musbtn2'])$(id).setAttribute('aria-pressed',aud.mus);
+  $('mute').textContent=sfxOn()||musOn()?'SOUND ON':'SOUND OFF'}
+function setAud(k,on){aud[k]=on;if(on)muted=false;try{localStorage.setItem(k==='sfx'?'fc-sfx':'fc-mus',on?'1':'0')}catch(_){}audioApply()}
 function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.connect(AC.destination);
-  musG=AC.createGain();musG.gain.value=.4;musG.connect(AC.destination);
+  musG=AC.createGain();musG.gain.value=musOn()?.4:0;musG.connect(AC.destination);
   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}
 // SFX and music get separate voice budgets, so a flood of sound effects can no longer starve the music (or itself fall silent).
 const voices={s:0,m:0},VMAX={s:20,m:16};
@@ -1217,14 +1232,14 @@ function tone(dest,t,f,d,type,vol,slide,attack){const vk=dest===sfxG?'s':'m';if(
 function hiss(dest,t,d,vol,ftype,freq,to){const vk=dest===sfxG?'s':'m';if(voices[vk]>=VMAX[vk])return;voices[vk]++;setTimeout(()=>voices[vk]--,(d+.05+Math.max(0,t-(AC?AC.currentTime:0)))*1000);try{const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;s.loop=true;
   fl.type=ftype;fl.frequency.setValueAtTime(freq,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random()*.5);s.stop(t+d+.02)}catch(e){}}
-function snd(f,d=.08,type='square',vol=.05,slide=0,delay=0){if(!AC||muted)return;tone(sfxG,AC.currentTime+delay,f,d,type,vol,slide)}
-function nz(d,vol,ftype='lowpass',freq=600,to=0,delay=0){if(!AC||muted)return;hiss(sfxG,AC.currentTime+delay,d,vol,ftype,freq,to)}
+function snd(f,d=.08,type='square',vol=.05,slide=0,delay=0){if(!AC||!sfxOn())return;tone(sfxG,AC.currentTime+delay,f,d,type,vol,slide)}
+function nz(d,vol,ftype='lowpass',freq=600,to=0,delay=0){if(!AC||!sfxOn())return;hiss(sfxG,AC.currentTime+delay,d,vol,ftype,freq,to)}
 // Music: a 16-step loop that gains one layer for every card you own. The seed picks the key and the lead line.
 const mus={t:0,step:0,mel:[],root:98};
 function musicSetup(){let a=(S.seed>>>0)||1;const r=()=>(a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296;
   mus.mel=Array.from({length:32},()=>r()<.3?null:Math.floor(r()*6));mus.root=98*Math.pow(2,Math.floor(r()*5)/12);mus.step=0}
 function music(){
-  if(!AC||muted||S.phase==='title'||S.phase==='over')return;
+  if(!AC||!musOn()||S.phase==='title'||S.phase==='over')return;
   const n=S.picks.length,play=S.phase==='play',sd=60/(108+Math.min(36,n*2))/4;
   if(mus.t<AC.currentTime)mus.t=AC.currentTime+.06;
   while(mus.t<AC.currentTime+.14){
@@ -2069,7 +2084,9 @@ $('cards').addEventListener('focusin',e=>showCardPv(e.target.closest('.card')));
 $('cards').addEventListener('mouseleave',hideCardPv);$('cards').addEventListener('focusout',hideCardPv);
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)choose(+b.dataset.i)});
 $('reroll').onclick=()=>{if(S.reroll>0){S.reroll--;showPick(true)}};
-$('mute').onclick=()=>{muted=!muted;if(musG)musG.gain.value=muted?0:.4;$('mute').textContent=muted?'SOUND OFF':'SOUND ON'};
+// Mute-all: silences everything if anything is audible; otherwise unmutes (turning both back on if both were switched off).
+$('mute').onclick=()=>{if(sfxOn()||musOn())muted=true;else{muted=false;if(!aud.sfx&&!aud.mus)setAud('sfx',true),setAud('mus',true)}audioApply()};
+$('sfxbtn').onclick=$('sfxbtn2').onclick=()=>setAud('sfx',!aud.sfx);$('musbtn').onclick=$('musbtn2').onclick=()=>setAud('mus',!aud.mus);audioApply();
 $('copy').onclick=()=>copyText($('sheet').textContent,$('copy'),$('sheet'));
 
 /* ---------- loop ---------- */
