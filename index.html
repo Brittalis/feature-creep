@@ -577,7 +577,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.6.8',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else.','No scoring or balance changes.']},
+  {v:'1.6.8',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
   {v:'1.6.3',notes:['Tilt steering can now be toggled from the title screen, not just the pause menu.','On iOS, Start re-asks motion permission if tilt was left on.','No scoring or balance changes.']},
   {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
@@ -650,15 +650,15 @@ function buildFeedback(){if(!LB.url||!LB.key)return;
     <button class="btn alt" type="submit">Send</button><div class="eyebrow fbmsg"></div></form></details>`;
     const f=h.querySelector('form'),ta=f.querySelector('textarea'),msg=f.querySelector('.fbmsg');
     f.onsubmit=async e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;msg.textContent='Sending…';
-      const kind=(f.querySelector('input:checked')||{}).value||'other',row={message:t.slice(0,1000),version:GAME_VERSION,code:(S.code||encodeBuild()||'').slice(0,600)},
+      const kind=(f.querySelector('input:checked')||{}).value||'other',row={message:t.slice(0,1000),version:GAME_VERSION,code:(S.code||encodeBuild()||'').slice(0,600)},extra={kind,duration:Math.max(0,Math.round(S.t||0))},
         send=r=>lbFetch('feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(r)});
-      // Falls back to tagging the message if the kind column migration (leaderboard.sql) has not been run yet.
-      try{await send({...row,kind}).catch(e=>/HTTP 400/.test(e.message)?send({...row,message:('['+kind+'] '+row.message).slice(0,1000)}):Promise.reject(e));ta.value='';msg.textContent='Thanks! Got it.'}
+      // Falls back to tagging the message if the kind/duration migration (leaderboard.sql) has not been run yet.
+      try{await send({...row,...extra}).catch(e=>/HTTP 400/.test(e.message)?send({...row,message:('['+kind+' '+mmss(extra.duration)+'] '+row.message).slice(0,1000)}):Promise.reject(e));ta.value='';msg.textContent='Thanks! Got it.'}
       catch(_){msg.textContent='Could not send. Try again later.'}}})}
 // Report bug / Suggest idea: open the GitHub issue form with version and build code prefilled (field ids in .github/ISSUE_TEMPLATE).
 const REPO_URL='https://github.com/Brittalis/feature-creep';
 function reportUrl(kind){const code=S.phase==='over'?S.code:(S.picks&&S.picks.length?encodeBuild():''),
-  q=new URLSearchParams({template:kind==='bug'?'bug_report.yml':'feature_idea.yml',version:GAME_VERSION,build:(code||'').slice(0,600)});
+  q=new URLSearchParams({template:kind==='bug'?'bug_report.yml':'feature_idea.yml',version:GAME_VERSION,build:(code||'').slice(0,600),runtime:S.t?mmss(S.t):''});
   return REPO_URL+'/issues/new?'+q}
 document.querySelectorAll('a.report').forEach(a=>a.addEventListener('click',()=>{a.href=reportUrl(a.dataset.kind)}));
 const lbSubmit=async row=>(await lbFetch('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)}));

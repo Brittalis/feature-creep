@@ -57,3 +57,8 @@ alter table public.feedback add constraint feedback_code_check check (char_lengt
 alter table public.feedback add column if not exists kind text not null default 'other';
 alter table public.feedback drop constraint if exists feedback_kind_check;
 alter table public.feedback add constraint feedback_kind_check check (kind in ('bug','idea','other'));
+
+-- Feedback run length (1.6.8): seconds into the run when feedback was sent (0 = no run yet). Safe to re-run.
+alter table public.feedback add column if not exists duration integer not null default 0;
+alter table public.feedback drop constraint if exists feedback_duration_check;
+alter table public.feedback add constraint feedback_duration_check check (duration between 0 and 86400);
