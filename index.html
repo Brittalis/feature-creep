@@ -221,6 +221,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <div class="rowbtns">
       <button id="start" class="btn" type="button">Start the build</button>
       <button id="daily" class="btn alt" type="button">Daily build</button>
+      <button id="tiltbtn2" class="btn ghost" type="button" hidden>TILT: OFF</button>
     </div>
     <form id="codeform" class="rowbtns">
       <label class="sr" for="codein">Build code</label>
@@ -564,6 +565,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.6.3',notes:['Tilt steering can now be toggled from the title screen, not just the pause menu.','On iOS, Start re-asks motion permission if tilt was left on.','No scoring or balance changes.']},
   {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
   {v:'1.6.1',notes:['Hover previews are now real: a short looping clip appears below the card, with no reflow of the cards or title. Prompts and every rule with something to see have one.','Cards without a clip (modifiers, cuts, and rules that only change numbers) say No preview.','No scoring or balance changes.']},
   {v:'1.6',notes:[
@@ -1263,13 +1265,13 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 // Opt-in tilt steering. iOS asks for permission, so it starts from a tap. Neutral is a phone held at about 45 degrees.
 const tilt={on:false,x:0,y:0};
 try{tilt.want=localStorage.getItem('fc-tilt')==='1'}catch(_){}
-function tiltLabel(){$('tiltbtn').textContent='TILT: '+(tilt.on?'ON':'OFF')}
+function tiltLabel(){const t='TILT: '+(tilt.on?'ON':'OFF');$('tiltbtn').textContent=t;$('tiltbtn2').textContent=t}
 function tiltHandler(e){if(e.gamma==null||e.beta==null)return;tilt.x=clamp(e.gamma/22,-1,1);tilt.y=clamp(-(e.beta-45)/22,-1,1);if(Math.abs(tilt.x)<.12)tilt.x=0;if(Math.abs(tilt.y)<.12)tilt.y=0}
 async function setTilt(on){
   if(on){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')on=false}catch(_){on=false}}
   if(on&&!tilt.listen){addEventListener('deviceorientation',tiltHandler);tilt.listen=true}
-  tilt.on=on;if(!on)tilt.x=tilt.y=0;tiltLabel();try{localStorage.setItem('fc-tilt',on?'1':'0')}catch(_){}}
-if(coarse&&'DeviceOrientationEvent' in window){$('tiltbtn').hidden=false;$('tiltbtn').onclick=()=>setTilt(!tilt.on);tiltLabel();
+  tilt.on=tilt.want=on;if(!on)tilt.x=tilt.y=0;tiltLabel();try{localStorage.setItem('fc-tilt',on?'1':'0')}catch(_){}}
+if(coarse&&'DeviceOrientationEvent' in window){$('tiltbtn').hidden=false;$('tiltbtn2').hidden=false;$('tiltbtn').onclick=$('tiltbtn2').onclick=()=>setTilt(!tilt.on);tiltLabel();
   if(tilt.want&&typeof DeviceOrientationEvent.requestPermission!=='function')setTilt(true)}
 canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(stick.id!==null){if(e.pointerType==='touch')jumpQ=true;return} // a second finger jumps
   stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t0=performance.now();stick.maxd=0;
@@ -1977,6 +1979,7 @@ function gameOver(){
 }
 function startRun(mode,data){
   if(typeof mode!=='string')mode='normal';audioInit();
+  if(tilt.want&&!tilt.on&&'DeviceOrientationEvent' in window&&typeof DeviceOrientationEvent.requestPermission==='function')setTilt(true); // iOS: re-ask inside this tap
   Object.assign(S,{run:mode,day:today(),seed:mode==='daily'?today():mode==='code'?data.seed:(Math.random()*2147483647)|0,code:'',
     picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,earned:0,pickBase:0,koSince:0,lapN:0,cleanT:0,unbanked:0,clock:60,peak:0,rentT:60,rentBase:0,infl:1,inflF:1,forceCut:false,lastMod:null,nextOffers:null,pickLeft:1,reroll:1,rrN:{},enh:{},ovl:{},copies:freshCopies(),mcop:Object.assign({},MOD_COPIES),pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:BOSS_EVERY,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99});
   lastShown=[];passed={};lbPosted=false;seedRng(S.seed);buildSky(S.seed);musicSetup();
