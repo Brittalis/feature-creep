@@ -144,6 +144,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
 #pickbuild .chip{display:inline-block;padding:2px 8px;border:2px solid var(--ink);background:var(--c);color:var(--ink);font:700 12px var(--body);cursor:help}
 #pickbuild .chip:hover,#pickbuild .chip:focus-visible,#pickbuild .chip.on{outline:3px solid var(--paper);outline-offset:1px}
 #buildtip,#pausetip{width:min(640px,100%);min-height:130px;box-sizing:border-box;font-size:13px;line-height:1.4;text-align:left}
+#pausetip{min-height:320px} /* room for the full preview, so opening one never moves the list out from under the pointer */
 #buildtip .hint,#pausetip .hint{display:block;text-align:center;font-size:12px;opacity:.7}
 .bt{display:grid;grid-template-columns:1fr minmax(120px,40%);gap:10px;align-items:start}
 .bt .pc{border-width:3px;box-shadow:4px 4px 0 var(--ink)}
