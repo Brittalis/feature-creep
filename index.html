@@ -569,7 +569,9 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.6.5',notes:['Fix: right-clicking the game no longer locks the ball rolling in one direction. Right and middle clicks no longer steer, and the browser menu stays closed over the game.','Steering now resets if the pointer is lost, such as when you switch windows.','No scoring or balance changes.']},
+  {v:'1.6.7',notes:['Fix: right-clicking the game no longer locks the ball rolling in one direction. Right and middle clicks no longer steer, and the browser menu stays closed over the game.','Steering now resets if the pointer is lost, such as when you switch windows.','No scoring or balance changes.']},
+  {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
+  {v:'1.6.5',notes:['Fix: the screen no longer goes to sleep during a run, even when steering by tilt. It can sleep again when paused or on the menus.','No scoring or balance changes.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
   {v:'1.6.3',notes:['Tilt steering can now be toggled from the title screen, not just the pause menu.','On iOS, Start re-asks motion permission if tilt was left on.','No scoring or balance changes.']},
   {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
@@ -736,6 +738,8 @@ const plateSide=mat(0x17123a),plateTop=new T.MeshLambertMaterial({map:plateTex})
 const plateBowl=plateGrid.clone();plateBowl.side=T.DoubleSide;
 const PLATE_MATS=[plateTop,plateGrid,plateBowl];for(const m of PLATE_MATS){m.emissive=new T.Color(0xff5a1e);m.emissiveIntensity=0}
 const plateGlow=v=>{for(const m of PLATE_MATS)m.emissiveIntensity=v};
+// Hot Plate warning: tint the plate itself red-orange (emissive alone washes out on the cream plate) and pulse faster as the zap nears
+const PLATE_HOT=new T.Color(0xff4a1a),plateHeat=k=>{const pulse=k>0?.55+.45*Math.sin(S.t*(8+k*22)):0;for(const m of PLATE_MATS){m.color.setRGB(1,1,1).lerp(PLATE_HOT,Math.min(1,k*1.15)*(.7+.3*pulse));m.emissiveIntensity=k*(.6+.6*pulse)}};
 const plate=new T.Group();world.add(plate);let pieceG,edgeBand,fenceG;
 
 /* ---------- arena ----------
@@ -1008,7 +1012,7 @@ function resetRunState(){
   Object.assign(timers,{dummy:0,orb:0,blast:0,airAcc:0,hillAcc:0,runner:0,med:10,ball:1,crate:0,pick:PICK_EVERY});
   fireQ.length=0;for(const k in trigCount){delete trigCount[k];delete trigLast[k]}
   pcell.fill(0);pdirty=true;paintMesh.visible=false;hill.mesh.visible=false;flag.mesh.visible=false;flag.on=false;
-  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateGlow(0);
+  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateHeat(0);
   Object.assign(ev,{flipPending:false,flipT:0,stampT:-1,shrinkCycle:0,shrinkStart:0,gustT:0,mirrorT:0,lavaT:0,pinT:-9,pinStreak:0,bossT:3,bossI:0});
   S.lastFall=-1;S.lastScore=-9;S.streak=0;lapMk.visible=false;bankMk.visible=false;
   crumb.fill(0);pitList=[];tw.t=0;tw.mesh.visible=false;water.visible=false;floodPads=[];buildPads();boltMk.visible=false;ARENA.rot=0;plate.rotation.y=0;
@@ -1481,9 +1485,11 @@ function update(dt){
     if(Math.random()<.5){tmp.set(rand(-R,R)*ARENA.ext,rand(.3,2),rand(-R,R)*ARENA.ext);const n0=parts.length;burst(tmp,0xffffff,1);if(parts.length>n0)parts[parts.length-1].v.set(ev.gx*14,1,ev.gz*14)}
     if(ev.gustT<=0&&S.lastFall<ev.gustStart)add(PAY.gust,'gust',player.p.clone())}
   if(ev.mirrorT>0){ev.mirrorT-=dt;if(ev.mirrorT<=0){canvas.style.filter='';if(S.lastFall<ev.mirrorStart)add(PAY.mirror,'mirror',player.p.clone())}}
-  if(ev.lavaT>0){ev.lavaT-=dt;plateGlow(1-Math.max(0,ev.lavaT)/1.4);
-    if(ev.lavaT<=0){plateGlow(0);shake=.4;snd(90,.25,'square',.1,-40);nz(.3,.22,'highpass',2500);
-      const safe=!(player.g||player.p.y<player.r+.25);for(const b of bodies)if(b!==player&&b.g)b.v.y=7;
+  if(ev.lavaT>0){ev.lavaT-=dt;plateHeat(1-Math.max(0,ev.lavaT)/1.4);
+    if(ev.lavaT<=0){plateHeat(0);shake=.4;snd(90,.25,'square',.1,-40);nz(.3,.22,'highpass',2500);
+      // only the plate itself zaps: islands, flood pads, the mezzanine and being off the edge are safe; height is measured from the plate's real surface (Bowl/Dome)
+      const onPlate=b=>{if(!ARENA.on(b.p.x,b.p.z,-b.r*.35))return false;const f=ARENA.sh.fy,py=f?f(Math.min(1,Math.hypot(b.p.x,b.p.z)/R)):0;return b.p.y-py<b.r+.25};
+      const safe=!onPlate(player);for(const b of bodies)if(b!==player&&onPlate(b))b.v.y=7;
       if(safe){const rk=L('rocket');add(PAY.lava,'lava',player.p.clone(),rk?3:1);if(rk){player.v.y=17;snd(300,.5,'sawtooth',.06,1200)}}else if(player.inv<=0){hurt(0,0);player.v.y=8}}}
   const mrad=3*mv('mines','size');
   for(const mn of mines){mn.t+=dt;if(L('polarity')){const dx=mn.p.x-player.p.x,dz=mn.p.z-player.p.z,d=Math.hypot(dx,dz)||1;if(d<5){mn.p.x+=dx/d*3*dt;mn.p.z+=dz/d*3*dt}}let hit=null;if(mn.t>.7)for(const b of bodies){if(b.p.y-b.r<.8&&Math.hypot(b.p.x-mn.p.x,b.p.z-mn.p.z)<b.r+.45){hit=b;break}}
@@ -2024,6 +2030,11 @@ $('mute').onclick=()=>{muted=!muted;if(musG)musG.gain.value=muted?0:.4;$('mute')
 $('copy').onclick=()=>copyText($('sheet').textContent,$('copy'),$('sheet'));
 
 /* ---------- loop ---------- */
+/* Screen wake lock: keep the screen on during a run (tilt players never touch it). The browser drops the lock when the tab is hidden; we re-take it on the next frame in play. */
+let wakeLock=null,wakeBusy=false,wakeRetry=0;
+function syncWake(){if(!('wakeLock' in navigator)||wakeBusy)return;const want=(S.phase==='play'||S.phase==='pick')&&!document.hidden;
+  if(want&&!wakeLock){if(performance.now()<wakeRetry)return;wakeBusy=true;navigator.wakeLock.request('screen').then(l=>{wakeLock=l;l.addEventListener('release',()=>{if(wakeLock===l)wakeLock=null})},()=>{wakeRetry=performance.now()+5000}).finally(()=>{wakeBusy=false})}
+  else if(!want&&wakeLock){const l=wakeLock;wakeLock=null;l.release().catch(()=>{})}}
 let last=performance.now();
 function frame(now){
   const rdt=Math.min(.05,(now-last)/1000);last=now;
@@ -2032,7 +2043,7 @@ function frame(now){
   else if(S.phase==='play'&&!document.hidden){sdt=rdt*(slowT>0?.35:1);slowT-=rdt;const n=sdt>.02?2:1;for(let i=0;i<n&&S.phase==='play';i++)update(sdt/n)}
   visuals(S.phase==='play'?sdt:0,rdt);
   if(S.phase!=='title')hud();
-  music();
+  music();syncWake();
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
