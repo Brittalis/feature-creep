@@ -63,6 +63,9 @@ body{background:var(--sky-deep);color:var(--paper);font-family:var(--body);font-
 #banner.go{animation:pop 1.3s ease-out}
 @keyframes pop{0%{opacity:0;transform:scale(1.6) rotate(-4deg)}15%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1}100%{opacity:0;transform:scale(.96) rotate(-2deg)}}
 .float.bounty{color:var(--hot);font-size:17px}
+.float.heart{color:var(--hot);font-size:24px}
+.hfly{position:absolute;font-size:34px;line-height:1;color:var(--hot);text-shadow:2px 2px 0 var(--ink);pointer-events:none;transform:translate(-50%,-50%);z-index:5}
+#hearts.bump{animation:bump .35s ease-out}
 .float.gold{font-size:26px;color:var(--paper);text-shadow:0 0 12px var(--sun),2px 2px 0 var(--ink)}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,var(--hot) 140%)}
 #flash.go{animation:flash .5s ease-out}
@@ -569,7 +572,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.6.7',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','No scoring or balance changes.']},
+  {v:'1.6.7',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
   {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
   {v:'1.6.5',notes:['Fix: the screen no longer goes to sleep during a run, even when steering by tilt. It can sleep again when paused or on the menus.','No scoring or balance changes.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
@@ -1170,7 +1173,19 @@ const tmp=new V3();
 function floater(text,p,bounty,gold){if($('floats').childElementCount>24)return;const el=document.createElement('div');el.className='float'+(gold?' gold':bounty?' bounty':'');el.textContent=text;
   tmp.copy(p).applyMatrix4(world.matrixWorld).project(camera);
   el.style.left=clamp((tmp.x*.5+.5)*stage.clientWidth,20,stage.clientWidth-90)+'px';el.style.top=clamp((-tmp.y*.5+.5)*stage.clientHeight,60,stage.clientHeight-50)+'px';
-  $('floats').appendChild(el);setTimeout(()=>el.remove(),800)}
+  $('floats').appendChild(el);setTimeout(()=>el.remove(),800);return el}
+// Heart pickup: a heart flies from the pickup to its slot in the HP bar, which only fills when it lands.
+let heartFly=0;
+function heartFlyTo(p){const el=document.createElement('div');el.className='hfly';el.textContent='♥';
+  tmp.copy(p).applyMatrix4(world.matrixWorld).project(camera);
+  const sr=stage.getBoundingClientRect(),hr=$('hearts').getBoundingClientRect(),slot=Math.max(0,S.hearts-1),n=Math.max(1,maxH());
+  const x0=(tmp.x*.5+.5)*stage.clientWidth,y0=(-tmp.y*.5+.5)*stage.clientHeight;
+  const x1=hr.left-sr.left+hr.width*(slot+.5)/n,y1=hr.top-sr.top+hr.height/2;
+  el.style.left=x0+'px';el.style.top=y0+'px';$('floats').appendChild(el);heartFly++;
+  const land=()=>{el.remove();heartFly=Math.max(0,heartFly-1);const h=$('hearts');h.classList.remove('bump');void h.offsetWidth;h.classList.add('bump')};
+  if(reduceMotion||!el.animate){land();return}
+  const dx=x1-x0,dy=y1-y0;
+  el.animate([{transform:'translate(-50%,-50%) scale(1.6)'},{transform:`translate(calc(-50% + ${dx*.35}px),calc(-50% + ${dy*.15-40}px)) scale(1.4)`,offset:.35},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.8)`}],{duration:650,easing:'ease-in'}).onfinish=land}
 function banner(text){const b=$('banner');b.textContent=text;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 
 /* ---------- audio ---------- */
@@ -1609,7 +1624,7 @@ function update(dt){
     if(o.life!==undefined){o.life-=dt;o.mesh.visible=o.life>1.2||Math.floor(o.life*12)%2===0}
     if(!ARENA.on(o.p.x,o.p.z)||o.life<=0){world.remove(o.mesh);o.dead=true}
     else if(d<player.r+.55*o.s&&Math.abs(player.p.y-o.p.y)<player.r+.8*o.s){world.remove(o.mesh);o.dead=true;
-      if(o.id==='heart'){S.hearts=Math.min(maxH(),S.hearts+1);burst(o.p,0xff3d77,8);snd(520,.25,'triangle',.07,520);continue}
+      if(o.id==='heart'){if(S.hearts<maxH()){S.hearts++;heartFlyTo(o.p);const fe=floater('+1 ❤️',player.p.clone().setY(player.p.y+1.4));if(fe)fe.classList.add('heart')}burst(o.p,0xff3d77,8);snd(520,.25,'triangle',.07,520);continue}
       add(o.pts,o.id,o.p.clone(),o.id==='gold'&&L('jackpot')?3:1);burst(o.p,o.id==='gold'?0xffd23f:0x3df0c2,5);snd(o.id==='gold'?1100:880,.07,'square',.04,400);
       if(L('boom'))shockwave(o.p.x,o.p.z,4*mv('boom','size'),10*mv('boom','force'),true,stacks('boom','force')>0)}}
   orbs=orbs.filter(o=>!o.dead);
@@ -1747,7 +1762,7 @@ let camSpin=0;const camPos=new V3(0,16,17),camGoal=new V3(),camLook=new V3(),cam
 /* ---------- HUD ---------- */
 let hudCache='';
 function hud(){
-  const sc=Math.round(S.score),clock=Math.floor(S.t),key=sc+'|'+S.hearts+'|'+clock+'|'+S.picks.length+'|'+maxH()+'|'+S.boss+'|'+pks.length+'|'+Math.round(S.unbanked)+'|'+Math.ceil(S.clock);
+  const sc=Math.round(S.score),clock=Math.floor(S.t),key=sc+'|'+S.hearts+'|'+clock+'|'+S.picks.length+'|'+maxH()+'|'+S.boss+'|'+pks.length+'|'+Math.round(S.unbanked)+'|'+Math.ceil(S.clock)+'|'+heartFly;
   $('barfill').style.transform=`scaleX(${S.boss?clamp((S.bossEnd-S.t)/BOSS_LEN,0,1):pks.length?1:clamp(draftProgress(),0,1)})`;
   $('bar').classList.toggle('ready',pks.length>0&&!S.boss);
   if($('tracker').hidden!==(S.phase!=='play'))$('tracker').hidden=$('abil').hidden=S.phase!=='play';
@@ -1756,7 +1771,7 @@ function hud(){
   if(key===hudCache)return;hudCache=key;
   if($('score').textContent!==fmt(sc)){const s=$('score');s.textContent=fmt(sc);s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}
   $('mult').textContent=L('bank')?'Unbanked '+fmt(S.unbanked):L('rent')?'Rent '+fmt(Math.max(0,S.earned-S.rentBase))+' / '+fmt(rentDue())+' in '+Math.ceil(S.rentT)+' s':L('decay')?'Peak '+fmt(S.peak):'Income '+fmt(S.income)+' · Bounties '+fmt(S.bounty);
-  $('hearts').innerHTML=L('countdown')?'⏱ '+Math.max(0,Math.ceil(S.clock))+' s':'♥'.repeat(Math.max(0,S.hearts))+'<i>'+'♥'.repeat(Math.max(0,maxH()-S.hearts))+'</i>';
+  $('hearts').innerHTML=L('countdown')?'⏱ '+Math.max(0,Math.ceil(S.clock))+' s':'♥'.repeat(Math.max(0,S.hearts-heartFly))+'<i>'+'♥'.repeat(Math.max(0,maxH()-S.hearts+heartFly))+'</i>';
   $('foresee').textContent=L('foresight')&&S.nextOffers?'Next: '+S.nextOffers.map(offerName).join(' · '):'';
   $('phase').innerHTML=(S.run==='daily'?'Daily · ':S.run==='code'?'Shared · ':'')+(S.boss?'Boss · ':'')+mmss(S.t)+'<span class="cnt"> · '+S.picks.length+' cards'+(pks.length&&!S.boss?(L('runaway')?' · catch the card':' · grab the card'):L('headhunt')?' · '+S.koSince+'/4 knockouts':L('lap')?' · beacon '+(S.lapN+1)+'/4':L('sprint')?' · goal '+Math.ceil(S.goalT)+' s':L('scars')?' · hits '+Math.min(3,S.hitsSince||0)+'/3':L('chain')?' · chain '+(S.t-S.chainLast<2?S.chainN:0)+'/12':'')+'</span>';
 }
