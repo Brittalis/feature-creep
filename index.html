@@ -564,6 +564,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
   {v:'1.6.1',notes:['Hover previews are now real: a short looping clip appears below the card, with no reflow of the cards or title. Prompts and every rule with something to see have one.','Cards without a clip (modifiers, cuts, and rules that only change numbers) say No preview.','No scoring or balance changes.']},
   {v:'1.6',notes:[
     'Rarity is now fixed per card (common, uncommon or rare) and sets how many copies are in the pool, replacing the 1.2 rarity weights. Rares change the game most.',
@@ -1772,7 +1773,7 @@ function modOffers(n=3){
   for(const id of S.picks){const c=byId[id];
     for(const m of MODS){const ok=((m.id==='score'||m.id==='lucky')?!!c.earn:!!(c.mods&&c.mods[m.id]))&&!(c.modReq&&c.modReq[m.id]&&!L(c.modReq[m.id]));if(ok&&stacks(id,m.id)<2&&!(S.trig[id]==='hit'&&FREQ[id]===m.id))pairs.push({type:'mod',mod:m,host:c,k:m.id})}
     if(FIRE[id]&&!S.trig[id])for(const t of TRIGS)if((!t.req||t.req())&&!(t.id==='hit'&&FREQ[id]&&stacks(id,FREQ[id])))pairs.push({type:'mod',trig:t,host:c,k:'trig'})}
-  const left=k=>S.mcop[k]??(MOD_COPIES[k]||2),out=[]; // unknown (future) modifiers default to 2 copies
+  const left=modLeft,out=[];
   if(!pairs.some(p=>left(p.k)>0))for(const p of pairs)S.mcop[p.k]=MOD_COPIES[p.k]||2; // pool ran dry: restock
   const tryAdd=ok=>{const c=cascade(pairs.filter(p=>!out.includes(p)&&left(p.k)>0&&ok(p)),p=>MOD_TIER[p.k],p=>left(p.k));if(c)out.push(c);return !!c};
   for(const ok of [p=>!out.some(o=>o.k===p.k||o.host===p.host),p=>!out.some(o=>o.k===p.k),p=>!(p.trig&&out.some(o=>o.trig))])
@@ -1796,6 +1797,7 @@ let lastShown=[],passed={};
 const TIERS=['rare','uncommon','common'],TIER_ODDS={rare:.10,uncommon:.30},COPIES={common:3,uncommon:2,rare:1},LIKE_BONUS=2;
 const MOD_TIER0={count:'common',speed:'common',size:'uncommon',force:'uncommon',long:'uncommon',score:'rare',lucky:'rare',trig:'rare'};
 const MOD_COPIES={count:3,speed:3,size:2,force:2,long:2,score:1,lucky:1,trig:1};
+const modLeft=k=>S.mcop[k]??(MOD_COPIES[k]||2); // copies left in the modifier pool; unknown (future) modifiers default to 2
 const MOD_TIER=new Proxy(MOD_TIER0,{get:(t,k)=>t[k]||'common'}); // new modifiers default to common
 const freshCopies=()=>{const o={};for(const c of CARDS)if(!c.syn)o[c.id]=COPIES[c.rarity];return o};
 function cascade(items,tier,n){ // items: candidates; tier(i)->tier name; n(i)->copies. Returns one item or undefined.
@@ -1913,7 +1915,7 @@ function choose(i){
     if(o.ovl&&o.freeMod){const mm=S.mods[c.id]||(S.mods[c.id]={});mm[o.freeMod.id]=(mm[o.freeMod.id]||0)+1;S.ovl[c.id]=true;banner('Overloaded: '+o.freeMod.name)}
     if(c.id==='garage')S.forceCut=true;if(c.id==='countdown')S.clock=Math.max(S.clock,90);if(c.syn&&!save.syn.includes(c.id)){save.syn.push(c.id);persist()}}
   S.pickCount++;if(S.pickCount%10===0)S.reroll++;snd(660,.12,'square',.05,400);
-  if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id):true));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
+  if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id):modLeft(x.trig?'trig':x.mod.id)>0));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
   if(L('compound'))S.infl*=1.05;
   if(L('pact')){const pr=CARDS.filter(c=>c.type==='prompt'&&FIRE[c.id]&&!L(c.id)&&unlocked(c.id)&&!excluded(c));const c=drawCards(pr,1)[0]||pr[Math.floor(rng()*pr.length)];if(c){S.copies[c.id]=Math.max(0,(S.copies[c.id]||0)-1);S.lv[c.id]=1;S.picks.push(c.id);floater('Pact: '+c.name,player.p.clone(),true)}}
   if(L('echo')&&S.pickCount%3===0&&S.lastMod){const m=S.lastMod,hosts=S.picks.filter(id=>id!==m.host&&stacks(id,m.mod)<2&&((m.mod==='score'||m.mod==='lucky')?byId[id].earn:byId[id].mods&&byId[id].mods[m.mod]));
