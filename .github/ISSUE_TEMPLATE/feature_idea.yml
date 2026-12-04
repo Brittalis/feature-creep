@@ -1,0 +1,39 @@
+name: Feature idea
+description: Suggest a card, rule, mode or anything else that would make the game more fun.
+title: "Idea: "
+labels: ["type: feature"]
+body:
+  - type: markdown
+    attributes:
+      value: Got an idea? We'd love to hear it. The in-game **Suggest idea** button fills in the version and build code for you.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      placeholder: A card that makes the floor bouncy for 10 seconds.
+    validations:
+      required: true
+  - type: textarea
+    id: fun
+    attributes:
+      label: Why would it be fun?
+  - type: input
+    id: card
+    attributes:
+      label: Related card
+      description: Optional. A card your idea builds on or changes.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+  - type: input
+    id: build
+    attributes:
+      label: Build code
+      description: Optional. The build you were playing when the idea struck.
+  - type: input
+    id: runtime
+    attributes:
+      label: Run length
+      description: How long the run had lasted (m:ss). Filled in by the in-game button.
+      placeholder: "4:32"

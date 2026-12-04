@@ -63,6 +63,9 @@ body{background:var(--sky-deep);color:var(--paper);font-family:var(--body);font-
 #banner.go{animation:pop 1.3s ease-out}
 @keyframes pop{0%{opacity:0;transform:scale(1.6) rotate(-4deg)}15%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1}100%{opacity:0;transform:scale(.96) rotate(-2deg)}}
 .float.bounty{color:var(--hot);font-size:17px}
+.float.heart{color:var(--hot);font-size:24px}
+.hfly{position:absolute;font-size:34px;line-height:1;color:var(--hot);text-shadow:2px 2px 0 var(--ink);pointer-events:none;transform:translate(-50%,-50%);z-index:5}
+#hearts.bump{animation:bump .35s ease-out}
 .float.gold{font-size:26px;color:var(--paper);text-shadow:0 0 12px var(--sun),2px 2px 0 var(--ink)}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,var(--hot) 140%)}
 #flash.go{animation:flash .5s ease-out}
@@ -140,8 +143,29 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
 .fbform summary{cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 .fbform textarea{font:500 15px var(--body);padding:9px 12px;border:3px solid var(--paper);background:var(--ink);color:var(--paper);min-height:84px;resize:vertical;width:100%;box-sizing:border-box}
 .fbform .eyebrow{text-align:center}
+.fbkind{display:flex;gap:6px;justify-content:center;border:0;margin:0;padding:0}
+.fbkind label{cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.1em;padding:8px 12px;border:2px solid var(--paper);min-height:20px}
+.fbkind input{position:absolute;opacity:0;pointer-events:none}
+.fbkind label:has(input:checked){background:var(--paper);color:var(--ink)}
+.fbkind label:has(input:focus-visible){outline:2px solid var(--sun);outline-offset:2px}
+a.btn{text-decoration:none;display:inline-block}
 #pickbuild{max-width:980px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:12px;margin-top:6px}
-#pickbuild .chip{display:inline-block;padding:2px 8px;border:2px solid var(--ink);background:var(--c);color:var(--ink);font-weight:700}
+#pickbuild .chip{display:inline-block;padding:2px 8px;border:2px solid var(--ink);background:var(--c);color:var(--ink);font:700 12px var(--body);cursor:help}
+#pickbuild .chip:hover,#pickbuild .chip:focus-visible,#pickbuild .chip.on{outline:3px solid var(--paper);outline-offset:1px}
+#buildtip,#pausetip{width:min(640px,100%);min-height:130px;box-sizing:border-box;font-size:13px;line-height:1.4;text-align:left}
+@media (hover:hover){#pausetip,#buildtip{min-height:320px}} /* room for the full preview, so opening one never moves the list or chips out from under the pointer (touch pins instead of hovering) */
+#buildtip .hint,#pausetip .hint{display:block;text-align:center;font-size:12px;opacity:.7}
+.bt{display:grid;grid-template-columns:1fr minmax(120px,40%);gap:10px;align-items:start}
+.bt .pc{border-width:3px;box-shadow:4px 4px 0 var(--ink)}
+.bt .clipbox{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:6px;font-size:12px}
+.bt .clip{display:block;width:100%;aspect-ratio:16/9;background:var(--ink);object-fit:cover}
+.bt .none{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:rgba(10,7,32,.08);border:2px dashed var(--ink);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+#pauselist .pc{cursor:help}
+#pauselist .pc:hover,#pauselist .pc:focus-visible,#pauselist .pc.on{outline:3px solid var(--sun);outline-offset:1px}
+.pc .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pc .rar{font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:2px 6px}
+.pc .rar.rare{color:var(--sun)}
+.pc ul{margin:0;padding-left:18px}
 .card .num{font-weight:700;font-size:12px;letter-spacing:.1em;opacity:.55}
 #lb{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:260px;background:var(--ink);border:3px solid var(--paper);box-shadow:6px 6px 0 var(--hot);padding:10px 12px;display:flex;flex-direction:column;gap:6px;text-align:left}
 #lb h3{margin:0;font-family:var(--display);font-weight:400;font-size:18px;color:var(--sun)}
@@ -240,6 +264,8 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
       <button id="start" class="btn" type="button">Start the build</button>
       <button id="daily" class="btn alt" type="button">Daily build</button>
       <button id="tiltbtn2" class="btn ghost" type="button" hidden>TILT: OFF</button>
+      <button id="sfxbtn2" class="btn ghost" type="button">SFX: ON</button>
+      <button id="musbtn2" class="btn ghost" type="button">MUSIC: ON</button>
     </div>
     <form id="codeform" class="rowbtns">
       <label class="sr" for="codein">Build code</label>
@@ -271,6 +297,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <div id="cards"></div>
     <div id="cardpv" aria-hidden="true"></div>
     <div id="pickbuild"></div>
+    <div id="buildtip" aria-live="polite"></div>
     <div class="rowbtns"><button id="reroll" class="btn ghost" type="button">REROLL (1 LEFT)</button><button id="skip" class="btn ghost" type="button" hidden>KEEP EVERYTHING</button></div>
   </div>
 
@@ -279,13 +306,17 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <h2>Your build</h2>
     <p class="keys" id="pausekeys"></p>
     <p class="keys" id="recipe"></p>
+    <div id="pausetip" aria-live="polite"></div>
     <div id="pauselist"></div>
     <div class="rowbtns">
       <button id="resume" class="btn" type="button">Resume</button>
       <button id="tiltbtn" class="btn ghost" type="button" hidden>TILT: OFF</button>
       <button id="recenter2" class="btn ghost" type="button" hidden>RECENTER TILT</button>
+      <button id="sfxbtn" class="btn ghost" type="button">SFX: ON</button>
+      <button id="musbtn" class="btn ghost" type="button">MUSIC: ON</button>
       <button id="endrun" class="btn ghost" type="button">END RUN</button>
     </div>
+    <div class="rowbtns"><a class="btn ghost report" data-kind="bug" href="#" target="_blank" rel="noopener">REPORT BUG</a><a class="btn ghost report" data-kind="idea" href="#" target="_blank" rel="noopener">SUGGEST IDEA</a></div>
   </div>
 
   <div id="over" class="overlay gutter" hidden>
@@ -309,6 +340,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
       <button id="copycode" class="btn ghost" type="button">COPY BUILD CODE</button>
       <button id="copy" class="btn ghost" type="button">COPY BUILD SHEET</button>
     </div>
+    <div class="rowbtns"><a class="btn ghost report" data-kind="bug" href="#" target="_blank" rel="noopener">REPORT BUG</a><a class="btn ghost report" data-kind="idea" href="#" target="_blank" rel="noopener">SUGGEST IDEA</a></div>
   </div>
 </div>
 
@@ -530,6 +562,7 @@ const isEnv=c=>ENV_SLOTS.includes(c.slot);
 const slotHolder=c=>c.slot&&S.picks.map(id=>byId[id]).find(x=>x.slot===c.slot&&x.id!==c.id);
 // A card is excluded when it, or anything you own, lists the other in `excludes`.
 const excluded=c=>(c.excludes||[]).some(L)||S.picks.some(id=>(byId[id].excludes||[]).includes(c.id));
+const RESPAWN_IMMUNE=2.5; // seconds of immunity after a respawn: no hearts lost, passes through everything but the plate
 const PICK_EVERY=20, BOSS_EVERY=200, BOSS_LEN=30, PICK_DRIFT=15, R0=11, G0=28, MAXH=5;
 const maxH=()=>L('sudden')?1:L('glass')?3:MAXH;
 const VERBS=[{id:'dash',key:'Shift',label:'Dash'},{id:'grapple',key:'E',label:'Hook'},{id:'bomb',key:'F',label:'Bomb'},{id:'blink',key:'Q',label:'Blink'}];
@@ -584,8 +617,17 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.7.1',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
+  {v:'1.7.8',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
+  {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
+  {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
+  {v:'1.7.5',notes:['Your build: hover, tab to or tap any card in your build at a pick to read the full card (type, rarity, description, modifiers) in a panel under the chips. It never covers the offered cards or reroll.','The panel also plays the card\'s preview clip, when it has one.','Pause screen: each card now shows its rarity and what its modifiers do. Hover, tab to or tap one to watch its preview.','No scoring or balance changes.']},
+  {v:'1.7.4',notes:['Separate Sound effects and Music toggles on the title screen and in the pause menu. Each is remembered between visits.','The HUD SOUND button still mutes everything at once.','No scoring or balance changes.']},
+  {v:'1.7.3',notes:['Fix: standing on a Floating Island (or a flood pad) no longer drops you through it when a pit, crack or crumbled tile opens underneath. Rolling off the edge over a hole still drops you in.','Floating Islands, flood pads and the Mezzanine upper plate now cast a soft shadow straight down, so you can see where they are from above.','No scoring or balance changes.']},
+  {v:'1.7.2',notes:['Fix: right-clicking the game no longer locks the ball rolling in one direction. Right and middle clicks no longer steer, and the browser menu stays closed over the game.','Steering now resets if the pointer is lost, such as when you switch windows.','No scoring or balance changes.']},
+  {v:'1.7.1',notes:['Respawn immunity: after falling off, the ball blinks for 2.5 s (slowly, then faster) and cannot lose a heart. While blinking it passes through bullies, pins, bosses, meteors, walls, mines, bumpers, the sweeper and turret shots, but still lands on the plate.','Balance change: the old 2.2 s of post-fall protection is now 2.5 s of full immunity, so this version starts a fresh Current Version board.']},
   {v:'1.7.0',notes:['Mobile first: desktop now uses the phone layout. One column of cards, a cleaner HUD without the build chips, and the leaderboard in the title menu.','The round ability and JUMP buttons show on desktop too, with their key under the name, and they fill up as they recharge on every device.','A quick click jumps, like a quick tap on a phone.','Phones show touch hints instead of keyboard keys on the title and pause screens.','No scoring or balance changes.']},
+  {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
+  {v:'1.6.5',notes:['Fix: the screen no longer goes to sleep during a run, even when steering by tilt. It can sleep again when paused or on the menus.','No scoring or balance changes.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
   {v:'1.6.3',notes:['Tilt steering can now be toggled from the title screen, not just the pause menu.','On iOS, Start re-asks motion permission if tilt was left on.','No scoring or balance changes.']},
   {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
@@ -652,13 +694,24 @@ async function lbFetch(path,opts={}){
 const lbTop=async()=>(await lbFetch('scores?select=name,score,sprints,mode,code,version&order=score.desc,id.asc&limit=10'+(lbTab==='ver'?verFilter:''))).json();
 // Feedback box: one insert-only table (see leaderboard.sql). Hidden along with the leaderboard until LB is filled in.
 function buildFeedback(){if(!LB.url||!LB.key)return;
-  document.querySelectorAll('.fbhost').forEach(h=>{h.innerHTML=`<details class="fbform"><summary>Send feedback</summary>
-    <form><label class="sr">Feedback</label><textarea maxlength="1000" placeholder="Want to complain? Suggest a feature? Anything goes."></textarea>
+  document.querySelectorAll('.fbhost').forEach((h,hi)=>{h.innerHTML=`<details class="fbform"><summary>Send feedback</summary>
+    <form><fieldset class="fbkind"><legend class="sr">Kind</legend>${['bug','idea','other'].map((k,i)=>`<label><input type="radio" name="fbkind${hi}" value="${k}"${i===2?' checked':''}><span>${k.toUpperCase()}</span></label>`).join('')}</fieldset>
+    <label class="sr">Feedback</label><textarea maxlength="1000" placeholder="Want to complain? Suggest a feature? Anything goes."></textarea>
     <button class="btn alt" type="submit">Send</button><div class="eyebrow fbmsg"></div></form></details>`;
     const f=h.querySelector('form'),ta=f.querySelector('textarea'),msg=f.querySelector('.fbmsg');
     f.onsubmit=async e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;msg.textContent='Sending…';
-      try{await lbFetch('feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({message:t.slice(0,1000),version:GAME_VERSION,code:(S.code||encodeBuild()||'').slice(0,600)})});ta.value='';msg.textContent='Thanks! Got it.'}
+      const kind=(f.querySelector('input:checked')||{}).value||'other',row={message:t.slice(0,1000),version:GAME_VERSION,code:(S.code||encodeBuild()||'').slice(0,600)},extra={kind,duration:Math.max(0,Math.round(S.t||0))},
+        send=r=>lbFetch('feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(r)});
+      // Falls back to tagging the message if the kind/duration migration (leaderboard.sql) has not been run yet.
+      try{await send({...row,...extra}).catch(e=>/HTTP 400/.test(e.message)?send({...row,message:('['+kind+' '+mmss(extra.duration)+'] '+row.message).slice(0,1000)}):Promise.reject(e));ta.value='';msg.textContent='Thanks! Got it.'}
       catch(_){msg.textContent='Could not send. Try again later.'}}})}
+// Report bug / Suggest idea: open the GitHub issue form with version and build code prefilled (field ids in .github/ISSUE_TEMPLATE).
+const REPO_URL='https://github.com/Brittalis/feature-creep';
+function reportUrl(kind){const code=S.phase==='over'?S.code:(S.picks&&S.picks.length?encodeBuild():''),
+  q=new URLSearchParams({template:kind==='bug'?'bug_report.yml':'feature_idea.yml',version:GAME_VERSION,build:(code||'').slice(0,600),runtime:S.t?mmss(S.t):''});
+  return REPO_URL+'/issues/new?'+q}
+function setReportLinks(){document.querySelectorAll('a.report').forEach(a=>{a.href=reportUrl(a.dataset.kind)})}  // set when a screen opens, so middle-click, long-press and 'open in new tab' reach the form too
+document.querySelectorAll('a.report').forEach(a=>a.addEventListener('click',()=>{a.href=reportUrl(a.dataset.kind)}));
 const lbSubmit=async row=>(await lbFetch('scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)}));
 async function lbRank(score){const r=await lbFetch('scores?select=id&score=gt.'+(score|0)+(lbTab==='ver'?verFilter:''),{method:'HEAD',headers:{Prefer:'count=exact'}});
   const m=/\/(\d+)$/.exec(r.headers.get('content-range')||'');return m?+m[1]+1:null}
@@ -752,6 +805,8 @@ const plateSide=mat(0x17123a),plateTop=new T.MeshLambertMaterial({map:plateTex})
 const plateBowl=plateGrid.clone();plateBowl.side=T.DoubleSide;
 const PLATE_MATS=[plateTop,plateGrid,plateBowl];for(const m of PLATE_MATS){m.emissive=new T.Color(0xff5a1e);m.emissiveIntensity=0}
 const plateGlow=v=>{for(const m of PLATE_MATS)m.emissiveIntensity=v};
+// Hot Plate warning: tint the plate itself red-orange (emissive alone washes out on the cream plate) and pulse faster as the zap nears
+const PLATE_HOT=new T.Color(0xff4a1a),plateHeat=k=>{const pulse=k>0?.55+.45*Math.sin(S.t*(8+k*22)):0;for(const m of PLATE_MATS){m.color.setRGB(1,1,1).lerp(PLATE_HOT,Math.min(1,k*1.15)*(.7+.3*pulse));m.emissiveIntensity=k*(.6+.6*pulse)}};
 const plate=new T.Group();world.add(plate);let pieceG,edgeBand,fenceG;
 
 /* ---------- arena ----------
@@ -780,6 +835,8 @@ const ARENA={id:'disc',sh:SHAPES.disc,samples:[],
   rot:0,
   sd(x,z){if(this.rot){const c=Math.cos(this.rot),s=Math.sin(this.rot),u=x*c+z*s;z=-x*s+z*c;x=u}return this.sdU(x/R,z/R)*R},
   on(x,z,m=0){return this.sd(x,z)>m&&!holeAt(x,z)},
+  // standing on a raised pad (Floating Island, flood pads): solid whatever holes are underneath
+  onPad(x,z,y){for(const q of isle)if(Math.hypot(x-q.x,z-q.z)<q.r&&y>q.h-.5)return true;if(ev.floodT>0)for(const q of floodPads)if(Math.hypot(x-q.x,z-q.z)<q.r&&y>.7)return true;return false},
   get depth(){return this.sh.depth*R},
   get ext(){return this.sh.ext},
   // floor height (0 except on Bowl and Dome)
@@ -877,8 +934,15 @@ const tw={mesh:new T.Mesh(new T.ConeGeometry(1,1,24,1,true),new T.MeshBasicMater
 tw.mesh.visible=false;world.add(tw.mesh);
 // Flood
 const water=new T.Mesh(new T.CylinderGeometry(1,1,1,48),new T.MeshLambertMaterial({color:0x5aa8ff,transparent:true,opacity:.55,depthWrite:false}));water.visible=false;world.add(water);
+// Soft drop shadows straight under raised platforms, so you can read where they are from above.
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(10,7,32,.6)');gr.addColorStop(.6,'rgba(10,7,32,.4)');gr.addColorStop(1,'rgba(10,7,32,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+const blobGeo=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),blobMat=new T.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
+const blobFaint=new T.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:.5});
+function blob(r,faint){const m=new T.Mesh(blobGeo,faint?blobFaint:blobMat);m.scale.set(r*1.2,1,r*1.2);return m}
+function floorY(x,z){const f=ARENA.sh.fy;return(f?f(Math.min(1,Math.hypot(x,z)/R)):0)+.045}
 let floodPads=[];const padG=new T.Group();world.add(padG);
-function buildPads(){while(padG.children.length)padG.remove(padG.children[0]);for(const q of floodPads){const m=new T.Mesh(GEO.cyl,MAT.bumper);m.scale.set(q.r,1.2,q.r);m.position.set(q.x,.6,q.z);m.castShadow=true;padG.add(m)}}
+function buildPads(){while(padG.children.length)padG.remove(padG.children[0]);for(const q of floodPads){const m=new T.Mesh(GEO.cyl,MAT.bumper);m.scale.set(q.r,1.2,q.r);m.position.set(q.x,.6,q.z);m.castShadow=true;padG.add(m);const sh=blob(q.r);sh.position.set(q.x,floorY(q.x,q.z),q.z);padG.add(sh)}}
 // Conveyor lane arrows
 const convCan=document.createElement('canvas');convCan.width=convCan.height=512;const convTex=new T.CanvasTexture(convCan);
 const convMesh=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:convTex,transparent:true,depthWrite:false}));convMesh.position.y=.02;convMesh.visible=false;world.add(convMesh);
@@ -897,7 +961,11 @@ const debris=new T.Group(); scene.add(debris);
 const GEO={sphere:new T.SphereGeometry(1,24,16),box:new T.BoxGeometry(1,1,1),ico:new T.IcosahedronGeometry(.36,0),
   ring:new T.RingGeometry(.86,1,48),disc:new T.CircleGeometry(1,40),cyl:new T.CylinderGeometry(1,1,1,20),cone:new T.ConeGeometry(.5,1,12),rock:new T.IcosahedronGeometry(1,1)};
 GEO.ring.rotateX(-Math.PI/2); GEO.disc.rotateX(-Math.PI/2);
-const MAT={chaser:mat(0xff3d77),eye:mat(0xffffff),pin:mat(0xfff8e8),pinHead:mat(0x3df0c2),orb:glow(0x3df0c2,.8),coin:glow(0xffd23f,.7),shot:glow(0xff3d77,1),
+// Heart pickup: a puffy extruded heart, centred on the origin, facing +Z (it is billboarded to the camera)
+{const h=new T.Shape();h.moveTo(0,-.9);h.bezierCurveTo(-.2,-.6,-1,-.25,-1,.25);h.bezierCurveTo(-1,.8,-.2,.95,0,.45);
+ h.bezierCurveTo(.2,.95,1,.8,1,.25);h.bezierCurveTo(1,-.25,.2,-.6,0,-.9);
+ GEO.heart=new T.ExtrudeGeometry(h,{depth:.35,bevelEnabled:true,bevelThickness:.15,bevelSize:.12,bevelSegments:4,curveSegments:16});GEO.heart.center()}
+const MAT={chaser:mat(0xff3d77),eye:mat(0xffffff),pin:mat(0xfff8e8),pinHead:mat(0x3df0c2),orb:glow(0x3df0c2,.8),coin:glow(0xffd23f,.7),shot:glow(0xff3d77,1),heart:glow(0xff3d77,1),
   bullet:glow(0xffd23f,1),mine:mat(0x17123a),crate:mat(0xc98b4a),beach:mat(0xff9140),iron:mat(0x241c55),rock:mat(0x30265f),boulder:mat(0x8a7a6a),bumper:mat(0xffd23f),bumperHot:glow(0xffffff,1),turret:mat(0x17123a),laser:glow(0xff3d77,1)};
 // Storm marker
 const boltMk=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:0xfff8e8,side:T.DoubleSide}));boltMk.visible=false;world.add(boltMk);
@@ -915,7 +983,7 @@ player.ball=new T.Mesh(GEO.sphere,new T.MeshLambertMaterial({map:ballTex}));play
 const GOLD=new T.Color(0xffc21a),gmCache={};
 function gm(id,base){const n=stacks(id,'score');if(!n)return base;const k=id+n;
   if(!gmCache[k]){const m=base.clone();m.color.lerp(GOLD,.3);m.emissive=GOLD.clone();m.emissiveIntensity=.2+.2*n;gmCache[k]=m}return gmCache[k]}
-Object.assign(player,{inv:0,dashT:0,dashCd:0,slam:false,coyote:0,face:new V3(0,0,-1)});
+Object.assign(player,{inv:0,ghost:0,dashT:0,dashCd:0,slam:false,coyote:0,face:new V3(0,0,-1)});
 player.p.set(0,.6,0);
 
 /* ---------- entities ---------- */
@@ -964,7 +1032,7 @@ function spawnDummy(){const g=new T.Group(),b=new T.Mesh(GEO.cyl,gm('sumo',MAT.p
 function spawnOrb(){const s=mv('orbs','size'),m=new T.Mesh(GEO.ico,gm('orbs',MAT.orb));m.scale.setScalar(s);const[x,z]=spot(.85,1.5);m.position.set(x,.75,z);world.add(m);orbs.push({mesh:m,p:m.position,s,id:'orbs',pts:PAY.orbs})}
 function spawnCoin(){const s=mv('gold','size'),m=new T.Mesh(GEO.cyl,MAT.coin);m.scale.set(.34*s,.08,.34*s);m.rotation.x=Math.PI/2;const[x,z]=spot(.85,0);m.position.set(x,.75,z);world.add(m);
   orbs.push({mesh:m,p:m.position,s,id:'gold',pts:PAY.gold,life:L('jackpot')?11:5.5});burst(m.position,0xffd23f,2)}
-function spawnHeart(life=9){const m=new T.Mesh(GEO.sphere,MAT.shot);m.scale.setScalar(.4);const[x,z]=spot(.7,2);m.position.set(x,.75,z);world.add(m);orbs.push({mesh:m,p:m.position,s:1.3,id:'heart',pts:0,life});burst(m.position,0xff3d77,6)}
+function spawnHeart(life=9){const m=new T.Mesh(GEO.heart,MAT.heart);m.scale.setScalar(.5);const[x,z]=spot(.7,2);m.position.set(x,.75,z);world.add(m);orbs.push({mesh:m,p:m.position,s:1.3,id:'heart',pts:0,life});burst(m.position,0xff3d77,6)}
 function spawnRunner(){const g=new T.Group(),b=new T.Mesh(GEO.cyl,MAT.coin);b.scale.set(.4,1,.4);g.add(b);const hd=new T.Mesh(GEO.sphere,MAT.coin);hd.scale.setScalar(.36);hd.position.y=.78;g.add(hd);
   const d=mkBody('runner',g,.55,.8);const[x,z]=spot(.7,5);d.p.set(x,rand(4,6),z);return d}
 function spawnBall(){const m=new T.Mesh(GEO.sphere,MAT.beach);m.scale.setScalar(.7);const st=new T.Mesh(GEO.sphere,MAT.pin);st.scale.set(1.02,.3,1.02);m.add(st);
@@ -1024,7 +1092,7 @@ function resetRunState(){
   Object.assign(timers,{dummy:0,orb:0,blast:0,airAcc:0,hillAcc:0,runner:0,med:10,ball:1,crate:0,pick:PICK_EVERY});
   fireQ.length=0;for(const k in trigCount){delete trigCount[k];delete trigLast[k]}
   pcell.fill(0);pdirty=true;paintMesh.visible=false;hill.mesh.visible=false;flag.mesh.visible=false;flag.on=false;
-  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateGlow(0);
+  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateHeat(0);
   Object.assign(ev,{flipPending:false,flipT:0,stampT:-1,shrinkCycle:0,shrinkStart:0,gustT:0,mirrorT:0,lavaT:0,pinT:-9,pinStreak:0,bossT:3,bossI:0});
   S.lastFall=-1;S.lastScore=-9;S.streak=0;lapMk.visible=false;bankMk.visible=false;
   crumb.fill(0);pitList=[];tw.t=0;tw.mesh.visible=false;water.visible=false;floodPads=[];buildPads();boltMk.visible=false;ARENA.rot=0;plate.rotation.y=0;
@@ -1115,7 +1183,7 @@ function lapUpdate(){if(!lapMk.visible){const[x,z]=spot(.8,6);lapMk.position.set
 
 /* ---------- 1.4 prompts and rules: island, walls, Simon, bonus disk, katamari ---------- */
 const islG=new T.Group();world.add(islG);
-function buildIsle(){while(islG.children.length)islG.remove(islG.children[0]);for(const q of isle){const m=new T.Mesh(GEO.cyl,MAT.bumper);m.scale.set(q.r,q.h,q.r);m.position.set(q.x,q.h/2,q.z);m.castShadow=true;q.mesh=m;islG.add(m)}}
+function buildIsle(){while(islG.children.length)islG.remove(islG.children[0]);for(const q of isle){const m=new T.Mesh(GEO.cyl,MAT.bumper);m.scale.set(q.r,q.h,q.r);m.position.set(q.x,q.h/2,q.z);m.castShadow=true;q.mesh=m;islG.add(m);q.sh=blob(q.r);q.sh.position.set(q.x,floorY(q.x,q.z),q.z);islG.add(q.sh)}}
 const walls=[],wallG=new T.Group();world.add(wallG);
 function clearWalls(){walls.length=0;while(wallG.children.length)wallG.remove(wallG.children[0])}
 const simonG=new T.Group();world.add(simonG);const SIMON_COL=[0xff3d77,0x3df0c2,0xffd23f,0x8a4dff],SIMON_NOTE=[262,330,392,523];
@@ -1141,7 +1209,7 @@ function kataUpdate(){
 const mezG=new T.Group();world.add(mezG);
 function buildMezz(){
   if(!L('mezzanine'))return;const urf=.42*(stacks('mezzanine','size')?1.35:1),a0=.6;
-  const top=new T.Mesh(GEO.cyl,new T.MeshLambertMaterial({color:0x8f7bff,transparent:true,opacity:.55,depthWrite:false}));top.scale.set(urf*R0,.5,urf*R0);top.position.y=MEZ_H-.25;mezG.add(top);
+  const top=new T.Mesh(GEO.cyl,new T.MeshLambertMaterial({color:0x8f7bff,transparent:true,opacity:.55,depthWrite:false}));top.scale.set(urf*R0,.5,urf*R0);top.position.y=MEZ_H-.25;mezG.add(top);const sh=blob(urf*R0,1);sh.position.y=.045;mezG.add(sh);
   const rim=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:0xffd23f,side:T.DoubleSide}));rim.scale.setScalar(urf*R0);rim.position.y=MEZ_H+.02;mezG.add(rim);
   for(let i=0;i<2;i++){const a=a0+i*Math.PI,c=Math.cos(a),sn=Math.sin(a);let r1=.9;while(r1>.55&&!ARENA.on(c*r1*R0,sn*r1*R0,1.5))r1-=.1;
     const r0=urf-.02;ramps.push({a,r0,r1});const len=(r1-r0)*R0,g=new T.Group(),m=new T.Mesh(GEO.box,new T.MeshLambertMaterial({color:0xffd23f}));
@@ -1170,7 +1238,7 @@ function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;
 function ghost(p,r,color){if(ghosts.length>40)return;const m=new T.Mesh(GEO.sphere,new T.MeshBasicMaterial({color,transparent:true,opacity:.45}));m.scale.setScalar(r);m.position.copy(p);world.add(m);ghosts.push({mesh:m,t:0,r})}
 function shockwave(x,z,rad,force,skipPlayer,heavy){
   ringFx(x,z,rad); if(heavy){ringFx(x,z,rad*.7,0xffd23f);ringFx(x,z,rad*1.25,0xff9140)} shake=Math.max(shake,heavy?.7:.35);
-  for(const b of bodies){if(skipPlayer&&b===player)continue;const dx=b.p.x-x,dz=b.p.z-z,d=Math.hypot(dx,dz);
+  for(const b of bodies){if((skipPlayer||player.ghost>0)&&b===player)continue;const dx=b.p.x-x,dz=b.p.z-z,d=Math.hypot(dx,dz);
     if(d>rad+b.r||b.p.y>4)continue;if(b.kind==='crate'){smash(b);continue}const k=force*(1-.5*d/rad)/Math.sqrt(b.m),n=d>.01?1/d:0,a=rand(0,6.28);
     b.v.x+=(n?dx*n:Math.cos(a))*k;b.v.z+=(n?dz*n:Math.sin(a))*k;b.v.y+=k*.45}
 }
@@ -1178,13 +1246,35 @@ const tmp=new V3();
 function floater(text,p,bounty,gold){if($('floats').childElementCount>24)return;const el=document.createElement('div');el.className='float'+(gold?' gold':bounty?' bounty':'');el.textContent=text;
   tmp.copy(p).applyMatrix4(world.matrixWorld).project(camera);
   el.style.left=clamp((tmp.x*.5+.5)*stage.clientWidth,20,stage.clientWidth-90)+'px';el.style.top=clamp((-tmp.y*.5+.5)*stage.clientHeight,60,stage.clientHeight-50)+'px';
-  $('floats').appendChild(el);setTimeout(()=>el.remove(),800)}
+  $('floats').appendChild(el);setTimeout(()=>el.remove(),800);return el}
+// Heart pickup: a heart flies from the pickup to its slot in the HP bar, which only fills when it lands.
+let heartFly=0;
+function heartFlyTo(p){const el=document.createElement('div');el.className='hfly';el.textContent='♥';
+  tmp.copy(p).applyMatrix4(world.matrixWorld).project(camera);
+  const sr=stage.getBoundingClientRect(),hr=$('hearts').getBoundingClientRect(),slot=Math.max(0,S.hearts-1),n=Math.max(1,maxH());
+  const x0=(tmp.x*.5+.5)*stage.clientWidth,y0=(-tmp.y*.5+.5)*stage.clientHeight;
+  const x1=hr.left-sr.left+hr.width*(slot+.5)/n,y1=hr.top-sr.top+hr.height/2;
+  el.style.left=x0+'px';el.style.top=y0+'px';$('floats').appendChild(el);heartFly++;
+  const land=()=>{el.remove();heartFly=Math.max(0,heartFly-1);const h=$('hearts');h.classList.remove('bump');void h.offsetWidth;h.classList.add('bump')};
+  if(reduceMotion||!el.animate){land();return}
+  const dx=x1-x0,dy=y1-y0;
+  el.animate([{transform:'translate(-50%,-50%) scale(1.6)'},{transform:`translate(calc(-50% + ${dx*.35}px),calc(-50% + ${dy*.15-40}px)) scale(1.4)`,offset:.35},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.8)`}],{duration:650,easing:'ease-in'}).onfinish=land}
 function banner(text){const b=$('banner');b.textContent=text;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 
 /* ---------- audio ---------- */
 let AC=null,muted=false,sfxG=null,musG=null,noiseBuf=null;
+// Sound effects and music each have their own remembered toggle. The HUD button is a quick mute-all on top of both (not remembered).
+const aud={sfx:true,mus:true};
+try{aud.sfx=localStorage.getItem('fc-sfx')!=='0';aud.mus=localStorage.getItem('fc-mus')!=='0'}catch(_){}
+const sfxOn=()=>!muted&&aud.sfx,musOn=()=>!muted&&aud.mus;
+function audioApply(){if(musG)musG.gain.value=musOn()?.4:0;
+  const a='SFX: '+(aud.sfx?'ON':'OFF'),m='MUSIC: '+(aud.mus?'ON':'OFF');
+  $('sfxbtn').textContent=$('sfxbtn2').textContent=a;$('musbtn').textContent=$('musbtn2').textContent=m;
+  for(const id of['sfxbtn','sfxbtn2'])$(id).setAttribute('aria-pressed',aud.sfx);for(const id of['musbtn','musbtn2'])$(id).setAttribute('aria-pressed',aud.mus);
+  $('mute').textContent=sfxOn()||musOn()?'SOUND ON':'SOUND OFF'}
+function setAud(k,on){aud[k]=on;if(on)muted=false;try{localStorage.setItem(k==='sfx'?'fc-sfx':'fc-mus',on?'1':'0')}catch(_){}audioApply()}
 function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.connect(AC.destination);
-  musG=AC.createGain();musG.gain.value=.4;musG.connect(AC.destination);
+  musG=AC.createGain();musG.gain.value=musOn()?.4:0;musG.connect(AC.destination);
   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}
 // SFX and music get separate voice budgets, so a flood of sound effects can no longer starve the music (or itself fall silent).
 const voices={s:0,m:0},VMAX={s:20,m:16};
@@ -1195,14 +1285,14 @@ function tone(dest,t,f,d,type,vol,slide,attack){const vk=dest===sfxG?'s':'m';if(
 function hiss(dest,t,d,vol,ftype,freq,to){const vk=dest===sfxG?'s':'m';if(voices[vk]>=VMAX[vk])return;voices[vk]++;setTimeout(()=>voices[vk]--,(d+.05+Math.max(0,t-(AC?AC.currentTime:0)))*1000);try{const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;s.loop=true;
   fl.type=ftype;fl.frequency.setValueAtTime(freq,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random()*.5);s.stop(t+d+.02)}catch(e){}}
-function snd(f,d=.08,type='square',vol=.05,slide=0,delay=0){if(!AC||muted)return;tone(sfxG,AC.currentTime+delay,f,d,type,vol,slide)}
-function nz(d,vol,ftype='lowpass',freq=600,to=0,delay=0){if(!AC||muted)return;hiss(sfxG,AC.currentTime+delay,d,vol,ftype,freq,to)}
+function snd(f,d=.08,type='square',vol=.05,slide=0,delay=0){if(!AC||!sfxOn())return;tone(sfxG,AC.currentTime+delay,f,d,type,vol,slide)}
+function nz(d,vol,ftype='lowpass',freq=600,to=0,delay=0){if(!AC||!sfxOn())return;hiss(sfxG,AC.currentTime+delay,d,vol,ftype,freq,to)}
 // Music: a 16-step loop that gains one layer for every card you own. The seed picks the key and the lead line.
 const mus={t:0,step:0,mel:[],root:98};
 function musicSetup(){let a=(S.seed>>>0)||1;const r=()=>(a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296;
   mus.mel=Array.from({length:32},()=>r()<.3?null:Math.floor(r()*6));mus.root=98*Math.pow(2,Math.floor(r()*5)/12);mus.step=0}
 function music(){
-  if(!AC||muted||S.phase==='title'||S.phase==='over')return;
+  if(!AC||!musOn()||S.phase==='title'||S.phase==='over')return;
   const n=S.picks.length,play=S.phase==='play',sd=60/(108+Math.min(36,n*2))/4;
   if(mus.t<AC.currentTime)mus.t=AC.currentTime+.06;
   while(mus.t<AC.currentTime+.14){
@@ -1258,9 +1348,10 @@ function hurt(dx,dz){if(player.inv>0||S.phase!=='play')return;loseHeart();player
   if(S.hearts<=0||S.clock<=0&&L('countdown'))gameOver()}
 function fell(b){
   const[rx,rz]=ARENA.nearest(b.p.x,b.p.z,0);tmp.set(rx,.6,rz);
-  if(b===player){loseHeart();shake=.7;hitStop(.06,.3);flash();emit('hit');snd(220,.4,'sawtooth',.08,-180);S.lastFall=S.t;ev.flipPending=false;
+  if(b===player){if(player.ghost>0){const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,8+ARENA.fy(sx,sz),sz);player.v.set(0,0,0);return} // still immune: put it back, no heart lost
+    loseHeart();shake=.7;hitStop(.06,.3);flash();emit('hit');snd(220,.4,'sawtooth',.08,-180);S.lastFall=S.t;ev.flipPending=false;
     if(S.hearts<=0||L('countdown')&&S.clock<=0){gameOver();return}
-    {const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,8+ARENA.fy(sx,sz),sz)}player.v.set(0,0,0);player.inv=2.2;player.slam=false;banner('Fell off');return}
+    {const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,8+ARENA.fy(sx,sz),sz)}player.v.set(0,0,0);player.inv=player.ghost=RESPAWN_IMMUNE;player.slam=false;banner('Fell off');return}
   b.dead=true;world.remove(b.mesh);
   if(b.kind==='boss'){S.bossDown=true;bossPay(300,tmp.clone());banner('Boss down!');hitStop(.15,.7);return}
   if(b.kind==='boulder'||b.kind==='ball'||b.kind==='crate')return;
@@ -1306,7 +1397,8 @@ async function setTilt(on){
 $('recenter').onclick=$('recenter2').onclick=recenterTilt;
 if(coarse&&'DeviceOrientationEvent' in window){$('tiltbtn').hidden=false;$('tiltbtn2').hidden=false;$('tiltbtn').onclick=$('tiltbtn2').onclick=()=>setTilt(!tilt.on);tiltLabel();
   if(tilt.want&&typeof DeviceOrientationEvent.requestPermission!=='function')setTilt(true)}
-canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(stick.id!==null){if(e.pointerType==='touch')jumpQ=true;return} // a second finger jumps
+canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(e.pointerType==='mouse'&&e.button!==0)return; // right/middle click never steers (#38)
+  if(stick.id!==null){if(e.pointerType==='touch')jumpQ=true;return} // a second finger jumps
   stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t0=performance.now();stick.maxd=0;
   const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.hidden=false;sb.style.left=(e.clientX-r.left)+'px';sb.style.top=(e.clientY-r.top)+'px';
   $('touch').hidden=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
@@ -1316,6 +1408,9 @@ const endStick=e=>{ // a quick tap or click anywhere jumps, on every device
   if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
   stick.id=null;stick.x=stick.y=0;$('stickbase').hidden=true;$('stickknob').style.transform=''};
 canvas.addEventListener('pointerup',endStick);canvas.addEventListener('pointercancel',endStick);
+canvas.addEventListener('lostpointercapture',endStick);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('blur',()=>endStick({pointerId:stick.id,type:'blur'})); // alt-tab or a context menu elsewhere resets steering
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endStick({pointerId:stick.id,type:'blur'})});
 addEventListener('pointerup',()=>{jumpHeld=false});
 $('tbtns').addEventListener('pointerdown',e=>{const b=e.target.closest('.tbtn');if(!b)return;e.preventDefault();if(b.dataset.a==='jump'){jumpQ=true;jumpHeld=true}else actQ[b.dataset.a]=true});
 
@@ -1483,7 +1578,7 @@ function update(dt){
   if(actQ.grapple&&L('grapple')&&cds.grapple<=0)doGrapple();
   if(actQ.bomb&&L('bomb')&&cds.bomb<=0)doBomb();
   if(actQ.blink&&L('blink')&&cds.blink<=0)doBlink();
-  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;
+  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;player.ghost=Math.max(0,player.ghost-dt);
 
   // --- rule spawns
   if(L('sumo')){const cap=Math.round(5*mv('sumo','count'));timers.dummy-=dt;
@@ -1505,12 +1600,14 @@ function update(dt){
     if(Math.random()<.5){tmp.set(rand(-R,R)*ARENA.ext,rand(.3,2),rand(-R,R)*ARENA.ext);const n0=parts.length;burst(tmp,0xffffff,1);if(parts.length>n0)parts[parts.length-1].v.set(ev.gx*14,1,ev.gz*14)}
     if(ev.gustT<=0&&S.lastFall<ev.gustStart)add(PAY.gust,'gust',player.p.clone())}
   if(ev.mirrorT>0){ev.mirrorT-=dt;if(ev.mirrorT<=0){canvas.style.filter='';if(S.lastFall<ev.mirrorStart)add(PAY.mirror,'mirror',player.p.clone())}}
-  if(ev.lavaT>0){ev.lavaT-=dt;plateGlow(1-Math.max(0,ev.lavaT)/1.4);
-    if(ev.lavaT<=0){plateGlow(0);shake=.4;snd(90,.25,'square',.1,-40);nz(.3,.22,'highpass',2500);
-      const safe=!(player.g||player.p.y<player.r+.25);for(const b of bodies)if(b!==player&&b.g)b.v.y=7;
+  if(ev.lavaT>0){ev.lavaT-=dt;plateHeat(1-Math.max(0,ev.lavaT)/1.4);
+    if(ev.lavaT<=0){plateHeat(0);shake=.4;snd(90,.25,'square',.1,-40);nz(.3,.22,'highpass',2500);
+      // only the plate itself zaps: islands, flood pads, the mezzanine and being off the edge are safe; height is measured from the plate's real surface (Bowl/Dome)
+      const onPlate=b=>{if(!ARENA.on(b.p.x,b.p.z,-b.r*.35))return false;const f=ARENA.sh.fy,py=f?f(Math.min(1,Math.hypot(b.p.x,b.p.z)/R)):0;return b.p.y-py<b.r+.25};
+      const safe=!onPlate(player);for(const b of bodies)if(b!==player&&onPlate(b))b.v.y=7;
       if(safe){const rk=L('rocket');add(PAY.lava,'lava',player.p.clone(),rk?3:1);if(rk){player.v.y=17;snd(300,.5,'sawtooth',.06,1200)}}else if(player.inv<=0){hurt(0,0);player.v.y=8}}}
   const mrad=3*mv('mines','size');
-  for(const mn of mines){mn.t+=dt;if(L('polarity')){const dx=mn.p.x-player.p.x,dz=mn.p.z-player.p.z,d=Math.hypot(dx,dz)||1;if(d<5){mn.p.x+=dx/d*3*dt;mn.p.z+=dz/d*3*dt}}let hit=null;if(mn.t>.7)for(const b of bodies){if(b.p.y-b.r<.8&&Math.hypot(b.p.x-mn.p.x,b.p.z-mn.p.z)<b.r+.45){hit=b;break}}
+  for(const mn of mines){mn.t+=dt;if(L('polarity')){const dx=mn.p.x-player.p.x,dz=mn.p.z-player.p.z,d=Math.hypot(dx,dz)||1;if(d<5){mn.p.x+=dx/d*3*dt;mn.p.z+=dz/d*3*dt}}let hit=null;if(mn.t>.7)for(const b of bodies){if(b===player&&player.ghost>0)continue;if(b.p.y-b.r<.8&&Math.hypot(b.p.x-mn.p.x,b.p.z-mn.p.z)<b.r+.45){hit=b;break}}
     if(hit){mn.dead=true;burst(mn.p,0xff9140,10);snd(70,.3,'sawtooth',.1,-20);nz(.35,.28,'lowpass',800,100);if(hit===player)hurt(player.p.x-mn.p.x,player.p.z-mn.p.z);shockwave(mn.p.x,mn.p.z,mrad,13,false)}
     else if(mn.t>6||!ARENA.on(mn.p.x,mn.p.z)){mn.dead=true;if(mn.t>6)add(PAY.mines,'mines',mn.p.clone())}
     if(mn.dead)world.remove(mn.mesh)}
@@ -1542,7 +1639,7 @@ function update(dt){
     b.cd-=dt; b.v.y-=g*(b.gs||1)*dt; b.v.x+=tx*dt; b.v.z+=tz*dt;
     b.p.x+=b.v.x*dt;b.p.y+=b.v.y*dt;b.p.z+=b.v.z*dt;
     edgeRule(b,dt);
-    const upOn=S.lv.mezzanine&&b.p.y>MEZ_H-.6&&ARENA.onUpper(b.p.x,b.p.z,-b.r*.35),on=upOn||ARENA.on(b.p.x,b.p.z,-b.r*.35),fl=ARENA.fy(b.p.x,b.p.z,b.p.y);
+    const upOn=S.lv.mezzanine&&b.p.y>MEZ_H-.6&&ARENA.onUpper(b.p.x,b.p.z,-b.r*.35),on=upOn||ARENA.onPad(b.p.x,b.p.z,b.p.y)||ARENA.on(b.p.x,b.p.z,-b.r*.35),fl=ARENA.fy(b.p.x,b.p.z,b.p.y);
     if(on&&b.p.y<fl+b.r&&b.p.y>fl-.5&&b.v.y<=0){
       const impact=-b.v.y; b.p.y=fl+b.r;
       if(ARENA.sh.fy){const e=.3,sx=(ARENA.fy(b.p.x+e,b.p.z)-ARENA.fy(b.p.x-e,b.p.z))/(2*e),sz=(ARENA.fy(b.p.x,b.p.z+e)-ARENA.fy(b.p.x,b.p.z-e))/(2*e);b.v.x-=sx*g*.55*dt;b.v.z-=sz*g*.55*dt}
@@ -1566,7 +1663,7 @@ function update(dt){
   // --- body collisions
   const rest=bouncy?1.25:.55;
   for(let i=0;i<bodies.length;i++){const a=bodies[i];if(a.dead)continue;
-    for(let j=i+1;j<bodies.length;j++){const b=bodies[j];if(b.dead)continue;
+    for(let j=i+1;j<bodies.length;j++){const b=bodies[j];if(b.dead||player.ghost>0&&(a===player||b===player))continue;
       const dx=b.p.x-a.p.x,dy=b.p.y-a.p.y,dz=b.p.z-a.p.z,min=a.r+b.r,d2=dx*dx+dy*dy+dz*dz;
       if(d2>=min*min||d2<1e-6)continue;
       if(a===player&&b.kind==='runner'){b.dead=true;world.remove(b.mesh);add(PAY.tag,'tag',b.p.clone(),L('mirrormatch')&&ev.mirrorT>0?3:1);burst(b.p,0xffd23f,10);hitStop(.04);snd(1040,.15,'square',.05,500);continue}
@@ -1586,7 +1683,7 @@ function update(dt){
   // --- bumpers
   const bk=8*mv('bumpers','force');
   for(const bm of bumpers){bm.hot-=dt;const active=ARENA.on(bm.p.x,bm.p.z,.4);bm.mesh.visible=active;bm.mesh.material=bm.hot>0?MAT.bumperHot:MAT.bumper;if(!active)continue;
-    for(const b of bodies){if(b.p.y>1.5+b.r)continue;const dx=b.p.x-bm.p.x,dz=b.p.z-bm.p.z,d=Math.hypot(dx,dz),min=.75+b.r;if(d>=min||d<1e-4)continue;
+    for(const b of bodies){if(b.p.y>1.5+b.r||b===player&&player.ghost>0)continue;const dx=b.p.x-bm.p.x,dz=b.p.z-bm.p.z,d=Math.hypot(dx,dz),min=.75+b.r;if(d>=min||d<1e-4)continue;
       const nx=dx/d,nz=dz/d;b.p.x=bm.p.x+nx*min;b.p.z=bm.p.z+nz*min;const vn=b.v.x*nx+b.v.z*nz;if(vn<0){b.v.x-=2*vn*nx;b.v.z-=2*vn*nz}
       b.v.x+=nx*bk;b.v.z+=nz*bk;b.v.y+=2;bm.hot=.12;if(b===player){if(L('tabletilt')&&S.t-(bm.paidT??-9)>.5){bm.paidT=S.t;add(5,'tabletilt',b.p.clone())}snd(880,.07,'square',.05);shake=Math.max(shake,.2)}}}
 
@@ -1595,7 +1692,7 @@ function update(dt){
     laserA+=w*dt;laserPivot.rotation.y=-laserA;const pa=Math.atan2(player.p.z,player.p.x),pr=Math.hypot(player.p.x,player.p.z),LR=R*ARENA.ext;
     for(const m of arms){const off=m.userData.i*6.283/n;m.scale.set(LR,.3,.3);m.position.set(Math.cos(off)*LR/2,.45,Math.sin(off)*LR/2);m.rotation.y=-off;
       const a=laserA+off,cx=Math.cos(a),cz=Math.sin(a);
-      for(const b of bodies){if(b.cd>0||b.p.y-b.r>.62)continue;const along=clamp(b.p.x*cx+b.p.z*cz,0,LR),px=b.p.x-cx*along,pz=b.p.z-cz*along;
+      for(const b of bodies){if(b.cd>0||b.p.y-b.r>.62||b===player&&player.ghost>0)continue;const along=clamp(b.p.x*cx+b.p.z*cz,0,LR),px=b.p.x-cx*along,pz=b.p.z-cz*along;
         if(Math.hypot(px,pz)>b.r+.18)continue;const k=(9+along*w*.8)/Math.sqrt(b.m);b.v.x+=-cz*k+cx*3;b.v.z+=cx*k+cz*3;b.v.y+=5.5;b.cd=.45;
         if(b===player){snd(110,.2,'sawtooth',.08,200);shake=.5}}
       const diff=wrap(pa-a),prev=m.userData.d;m.userData.d=diff;if(prev>0&&diff<=0&&prev<1)nz(.18,.05,'bandpass',900,300);
@@ -1621,13 +1718,13 @@ function update(dt){
 
   // --- orbs and coins
   const magR=L('magnet')?6.5*mv('magnet','size'):0;
-  for(const o of orbs){o.mesh.rotation[o.id==='gold'?'z':'y']+=dt*4;o.p.y=ARENA.fy(o.p.x,o.p.z)+.75+.15*Math.sin(S.t*4+o.p.x);
+  for(const o of orbs){if(o.id==='heart'){o.mesh.quaternion.copy(camera.quaternion);o.mesh.rotateY(Math.sin(S.t*2.5+o.p.x)*.5);o.mesh.scale.setScalar(.5*(1+.12*Math.max(0,Math.sin(S.t*7))**8))}else o.mesh.rotation[o.id==='gold'?'z':'y']+=dt*4;o.p.y=ARENA.fy(o.p.x,o.p.z)+.75+.15*Math.sin(S.t*4+o.p.x);
     const dx=player.p.x-o.p.x,dz=player.p.z-o.p.z,d=Math.hypot(dx,dz);
     if(magR&&d<magR&&d>.01){o.p.x+=dx/d*11*dt;o.p.z+=dz/d*11*dt}
     if(o.life!==undefined){o.life-=dt;o.mesh.visible=o.life>1.2||Math.floor(o.life*12)%2===0}
     if(!ARENA.on(o.p.x,o.p.z)||o.life<=0){world.remove(o.mesh);o.dead=true}
     else if(d<player.r+.55*o.s&&Math.abs(player.p.y-o.p.y)<player.r+.8*o.s){world.remove(o.mesh);o.dead=true;
-      if(o.id==='heart'){S.hearts=Math.min(maxH(),S.hearts+1);burst(o.p,0xff3d77,8);snd(520,.25,'triangle',.07,520);continue}
+      if(o.id==='heart'){if(S.hearts<maxH()){S.hearts++;heartFlyTo(o.p);const fe=floater('+1 ❤️',player.p.clone().setY(player.p.y+1.4));if(fe)fe.classList.add('heart')}burst(o.p,0xff3d77,8);snd(520,.25,'triangle',.07,520);continue}
       add(o.pts,o.id,o.p.clone(),o.id==='gold'&&L('jackpot')?3:1);burst(o.p,o.id==='gold'?0xffd23f:0x3df0c2,5);snd(o.id==='gold'?1100:880,.07,'square',.04,400);
       if(L('boom'))shockwave(o.p.x,o.p.z,4*mv('boom','size'),10*mv('boom','force'),true,stacks('boom','force')>0)}}
   orbs=orbs.filter(o=>!o.dead);
@@ -1683,7 +1780,7 @@ function update(dt){
   S.cleanT+=dt;
   // --- 1.4: island, walls, Simon, bonus disk, katamari
   for(let i=isle.length-1;i>=0;i--){const q=isle[i];q.t-=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;if(!ARENA.on(q.x,q.z,1.5)){q.vx=-q.vx;q.vz=-q.vz}
-    q.mesh.position.set(q.x,q.h/2,q.z);
+    q.mesh.position.set(q.x,q.h/2,q.z);q.sh.position.set(q.x,floorY(q.x,q.z),q.z);
     if(Math.hypot(player.p.x-q.x,player.p.z-q.z)<q.r&&player.p.y>q.h+player.r-.35&&player.p.y<q.h+player.r+1.5)q.on+=dt;
     if(!q.paid&&q.on>=3){q.paid=true;add(PAY.floatisland,'floatisland',player.p.clone());snd(880,.1,'triangle',.06,300)}
     if(q.t<=0){isle.splice(i,1);buildIsle()}}
@@ -1691,7 +1788,7 @@ function update(dt){
     const h=Math.min(clamp(w.t/.8,0,1),clamp((w.life-w.t)/.6,0,1));
     w.mesh.scale.y=Math.max(.05,h*2.2);w.mesh.position.y=Math.max(.03,h*1.1);
     if(w.t>.3&&h>.5){const c=Math.cos(w.yaw),sn=Math.sin(w.yaw),L2=w.len/2;
-      for(const b of bodies){if(b.dead||b.p.y>2.4)continue;const dx=b.p.x-w.x,dz=b.p.z-w.z,u=dx*c+dz*sn,v=-dx*sn+dz*c;let nu=u-clamp(u,-L2,L2),nv=v-clamp(v,-.3,.3);const dd=Math.hypot(nu,nv);
+      for(const b of bodies){if(b.dead||b.p.y>2.4||b===player&&player.ghost>0)continue;const dx=b.p.x-w.x,dz=b.p.z-w.z,u=dx*c+dz*sn,v=-dx*sn+dz*c;let nu=u-clamp(u,-L2,L2),nv=v-clamp(v,-.3,.3);const dd=Math.hypot(nu,nv);
         if(dd>=b.r)continue;let pen;if(dd<1e-4){nu=0;nv=v>=0?1:-1;pen=.3-Math.abs(v)+b.r}else{nu/=dd;nv/=dd;pen=b.r-dd}
         const nx=nu*c-nv*sn,nz=nu*sn+nv*c;b.p.x+=nx*pen;b.p.z+=nz*pen;const vn=b.v.x*nx+b.v.z*nz;if(vn<0){b.v.x-=1.4*vn*nx;b.v.z-=1.4*vn*nz}}}
     if(w.t>=w.life){wallG.remove(w.mesh);walls.splice(i,1);if(!walls.length&&(S.hitN||0)===ev.wallHit)add(PAY.walls,'walls',player.p.clone())}}
@@ -1733,7 +1830,9 @@ function visuals(dt,rdt){
   for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i];g.t+=rdt*4;g.mesh.material.opacity=.45*(1-g.t);g.mesh.scale.setScalar(g.r*(1-g.t*.5));if(g.t>=1){world.remove(g.mesh);ghosts.splice(i,1)}}
   const sp=Math.hypot(player.v.x,player.v.z);
   if(sp>.05){tmp.set(player.v.z,0,-player.v.x).normalize();player.ball.rotateOnWorldAxis(tmp,sp*dt/player.r)}
-  player.mesh.visible=!(player.inv>0&&S.phase==='play'&&Math.floor(S.t*18)%2);
+  if(player.ghost>0&&S.phase==='play'){const e=RESPAWN_IMMUNE-player.ghost; // respawn blink: 3 Hz speeding up to 14 Hz, solid when it ends
+    player.mesh.visible=Math.floor(2*(3*e+5.5*e*e/RESPAWN_IMMUNE))%2===0}
+  else player.mesh.visible=!(player.inv>0&&S.phase==='play'&&Math.floor(S.t*18)%2);
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=rdt*2.6;r.mesh.scale.setScalar(.3+r.rad*r.t);r.mesh.material.opacity=1-r.t;if(r.t>=1){world.remove(r.mesh);rings.splice(i,1)}}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=rdt;p.v.y-=20*rdt;p.mesh.position.addScaledVector(p.v,rdt);p.mesh.rotation.x+=rdt*9;if(p.t>.7){world.remove(p.mesh);parts.splice(i,1)}}
   debris.rotation.y+=rdt*.02;pickupVisuals(rdt);
@@ -1765,7 +1864,7 @@ let camSpin=0;const camPos=new V3(0,16,17),camGoal=new V3(),camLook=new V3(),cam
 /* ---------- HUD ---------- */
 let hudCache='';
 function hud(){
-  const sc=Math.round(S.score),clock=Math.floor(S.t),key=sc+'|'+S.hearts+'|'+clock+'|'+S.picks.length+'|'+maxH()+'|'+S.boss+'|'+pks.length+'|'+Math.round(S.unbanked)+'|'+Math.ceil(S.clock);
+  const sc=Math.round(S.score),clock=Math.floor(S.t),key=sc+'|'+S.hearts+'|'+clock+'|'+S.picks.length+'|'+maxH()+'|'+S.boss+'|'+pks.length+'|'+Math.round(S.unbanked)+'|'+Math.ceil(S.clock)+'|'+heartFly;
   $('barfill').style.transform=`scaleX(${S.boss?clamp((S.bossEnd-S.t)/BOSS_LEN,0,1):pks.length?1:clamp(draftProgress(),0,1)})`;
   $('bar').classList.toggle('ready',pks.length>0&&!S.boss);
   if($('tracker').hidden!==(S.phase!=='play'))$('tracker').hidden=$('abil').hidden=S.phase!=='play';
@@ -1774,7 +1873,7 @@ function hud(){
   if(key===hudCache)return;hudCache=key;
   if($('score').textContent!==fmt(sc)){const s=$('score');s.textContent=fmt(sc);s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}
   $('mult').textContent=L('bank')?'Unbanked '+fmt(S.unbanked):L('rent')?'Rent '+fmt(Math.max(0,S.earned-S.rentBase))+' / '+fmt(rentDue())+' in '+Math.ceil(S.rentT)+' s':L('decay')?'Peak '+fmt(S.peak):'Income '+fmt(S.income)+' · Bounties '+fmt(S.bounty);
-  $('hearts').innerHTML=L('countdown')?'⏱ '+Math.max(0,Math.ceil(S.clock))+' s':'♥'.repeat(Math.max(0,S.hearts))+'<i>'+'♥'.repeat(Math.max(0,maxH()-S.hearts))+'</i>';
+  $('hearts').innerHTML=L('countdown')?'⏱ '+Math.max(0,Math.ceil(S.clock))+' s':'♥'.repeat(Math.max(0,S.hearts-heartFly))+'<i>'+'♥'.repeat(Math.max(0,maxH()-S.hearts+heartFly))+'</i>';
   $('foresee').textContent=L('foresight')&&S.nextOffers?'Next: '+S.nextOffers.map(offerName).join(' · '):'';
   $('phase').innerHTML=(S.run==='daily'?'Daily · ':S.run==='code'?'Shared · ':'')+(S.boss?'Boss · ':'')+mmss(S.t)+'<span class="cnt"> · '+S.picks.length+' cards'+(pks.length&&!S.boss?(L('runaway')?' · catch the card':' · grab the card'):L('headhunt')?' · '+S.koSince+'/4 knockouts':L('lap')?' · beacon '+(S.lapN+1)+'/4':L('sprint')?' · goal '+Math.ceil(S.goalT)+' s':L('scars')?' · hits '+Math.min(3,S.hitsSince||0)+'/3':L('chain')?' · chain '+(S.t-S.chainLast<2?S.chainN:0)+'/12':'')+'</span>';
 }
@@ -1792,14 +1891,23 @@ function buildTracker(){
   for(const b of $('tbtns').children)if(abl[b.dataset.a])abl[b.dataset.a].btn=b;
 }
 function pause(){if(S.phase!=='play')return;S.phase='pause';
+  setReportLinks();
   $('pausekeys').innerHTML=coarse?'Drag to roll · tap to jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.label.toUpperCase()}</kbd> ${v.label.toLowerCase()}`).join(''):'<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
-  $('pauselist').innerHTML=S.picks.map(id=>{const c=byId[id],m=modNames(id),TT=c.syn?['Synergy','--lilac']:TYPE[c.type];
-    return `<div class="pc" style="--c:var(${TT[1]})"><span class="cat">${TT[0]}</span><b>${c.name}${m.length?' × '+m.join(' × '):''}</b><span>${c.desc}</span><em>${c.earn?'Earned '+fmt(S.by[id]||0)+' · '+c.earn:'Does not score'}</em></div>`}).join('');
+  $('pauselist').innerHTML=S.picks.map(id=>buildCardHTML(id).replace('<div class="pc"',`<div class="pc" tabindex="0" role="button" data-id="${id}"`)).join('');
+  pausePin=null;showPauseTip(null);
   const syns=CARDS.filter(c=>c.syn),found=syns.filter(c=>save.syn.includes(c.id)),half=syns.filter(c=>!save.syn.includes(c.id)&&c.syn.filter(L).length===1&&!excluded(c));
   const hint=half.length?half[Math.floor(Math.random()*half.length)]:null;
   $('recipe').textContent='Synergies found: '+found.length+' of '+syns.length+(hint?' · Hint: '+byId[hint.syn.find(L)].name+' combines with something':'');
   $('pause').hidden=false}
-function resume(){if(S.phase!=='pause')return;$('pause').hidden=true;S.phase='play';last=performance.now()}
+function resume(){if(S.phase!=='pause')return;$('pause').hidden=true;clearTip('pausetip');S.phase='play';last=performance.now()}
+// Full text of a card in your build: type, rarity, description, modifiers and flags. Used by the pause list and the pick-screen build chips.
+function buildCardHTML(id){const c=byId[id],m=modNames(id),TT=c.syn?['Synergy','--lilac']:TYPE[c.type],r=rarityOf(c);
+  const fx=MODS.filter(x=>stacks(id,x.id)).map(x=>{const n=stacks(id,x.id);
+    return `<li><b>${x.name}${n>1?' ×'+n:''}</b>: ${x.id==='score'?'pays double'+(n>1?' per copy':''):x.id==='lucky'?'payouts have a 25% chance to pay triple':(c.mods&&c.mods[x.id])||'stronger'}</li>`});
+  if(S.trig[id]){const t=trigById[S.trig[id]];fx.push(`<li><b>${t.name}</b>: fires ${t.text} instead of on its timer</li>`)}
+  if(S.enh[id])fx.push(`<li><b>★ Enhanced</b>: ${c.earn?'pays ×1.25':'+1 reroll'}</li>`);
+  if(S.ovl[id])fx.push('<li><b>⚡ Overloaded</b>: came with a free modifier</li>');
+  return `<div class="pc" style="--c:var(${TT[1]})"><span class="top"><span class="cat">${TT[0]}</span><span class="rar ${r}">${r==='rare'?'★ ':''}${r}</span></span><b>${c.name}${m.length?' × '+m.join(' × '):''}</b><span>${c.desc}</span>${fx.length?'<ul>'+fx.join('')+'</ul>':''}<em>${c.earn?'Earned '+fmt(S.by[id]||0)+' · '+c.earn:'Does not score'}</em></div>`}
 function chips(){$('chips').innerHTML=S.picks.map(id=>{const c=byId[id],m=modNames(id);
   return `<span class="chip" style="--c:var(${TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' <b>× '+m.join(' × ')+'</b>':''}</span>`}).join('')}
 
@@ -1924,7 +2032,28 @@ function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pvCard=null;pv.classL
     const ph=pv.offsetHeight,above=cr.top-hr.top-14-ph;
     pv.style.top=Math.round((above>=0?above:cr.bottom-hr.top+14)+host.scrollTop)+'px'}const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
 function hideCardPv(){pvCard=null;const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
-function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<span class="chip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</span>`}).join(''):''}
+function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<button type="button" class="chip" data-id="${id}" aria-controls="buildtip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</button>`}).join(''):'';
+  tipPin=null;showBuildTip(null)}
+// Build chips: hover, focus or tap one to read the full card in a fixed slot under your build (never over the offers or reroll).
+let tipPin=null;
+function showBuildTip(id){const t=$('buildtip');id=id||tipPin;
+  t.hidden=!S.picks.length;if(t.hidden)return;
+  for(const b of $('pickbuild').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.id===id);
+  setTip(t,id,'read it')}
+// Card panel plus its preview clip (same clips as the offer previews), or a hint when nothing is chosen.
+function setTip(t,id,what,noCard){const ok=id&&byId[id]&&S.picks.includes(id);
+  if(t.dataset.id===(ok?id:'')&&t.firstChild)return; // same card: don't restart the clip
+  t.dataset.id=ok?id:'';
+  if(!ok){t.innerHTML=`<span class="hint">${coarse?'Tap':'Hover or tab to'} a card in your build to ${what}.</span>`;return}
+  const c=byId[id],has=PREVIEW_IDS.has(id),txt=previewText({card:c});
+  t.innerHTML=`<div class="bt"${noCard?' style="grid-template-columns:minmax(0,360px);justify-content:center"':''}>${noCard?'':buildCardHTML(id)}<div class="clipbox">${has?`<video class="clip" src="previews/${id}.webm" muted loop autoplay playsinline preload="auto"></video>`:'<div class="none">No preview</div>'}${noCard?'<b style="display:block;margin-top:6px">'+c.name+'</b>':''}${has&&txt?'<div style="margin-top:6px;font-style:italic"></div>':''}</div></div>`;
+  if(has&&txt)t.querySelector('.clipbox>div:last-child').textContent=txt;
+  const v=t.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+// Pause screen: the list already shows each card, so hovering, focusing or tapping one plays its preview above the list.
+let pausePin=null;
+function showPauseTip(id){const t=$('pausetip');id=id||pausePin;
+  for(const b of $('pauselist').querySelectorAll('.pc'))b.classList.toggle('on',b.dataset.id===id);
+  setTip(t,id,'watch its preview',true)}
 let pickArm=0;
 function showPick(reroll){
   S.phase='pick';
@@ -1970,7 +2099,8 @@ function choose(i){
 
 /* ---------- flow ---------- */
 // After a choice: apply the new card and carry on from exactly where play stopped.
-function resumePlay(){
+function clearTip(k){const t=$(k);t.innerHTML='';t.dataset.id=''}
+function resumePlay(){clearTip('buildtip');
   applyStatics();timers.pick=PICK_EVERY*draftNeed();S.pickBase=S.earned;S.koSince=0;S.lapN=0;lapMk.visible=false;S.cleanT=0;zone.on=false;S.hitsSince=0;S.chainN=0;S.chainLast=-9;S.goalT=30;jumpQ=false;
   if(L('foresight'))S.nextOffers=pickOffers();else S.nextOffers=null;for(const k in actQ)actQ[k]=false;
   if(S.t===0){const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,player.r+ARENA.fy(sx,sz),sz);player.v.set(0,0,0);banner('Go!')}
@@ -2015,7 +2145,7 @@ function gameOver(){
   S.code=encodeBuild();try{if(S.picks.length)location.hash=S.code}catch(e){}
   setupSubmit(sc);
   $('gamename').textContent=gameTitle();$('finalscore').textContent=fmt(sc);$('sheet').textContent=buildSheet();
-  $('copy').textContent='COPY BUILD SHEET';$('copycode').textContent='COPY BUILD CODE';$('over').hidden=false;canvas.style.filter='';stopT=slowT=0;$('touch').hidden=true;snd(200,.6,'sawtooth',.08,-150);
+  $('copy').textContent='COPY BUILD SHEET';$('copycode').textContent='COPY BUILD CODE';$('over').hidden=false;setReportLinks();canvas.style.filter='';stopT=slowT=0;$('touch').hidden=true;snd(200,.6,'sawtooth',.08,-150);
 }
 function startRun(mode,data){
   if(typeof mode!=='string')mode='normal';audioInit();
@@ -2023,7 +2153,7 @@ function startRun(mode,data){
   Object.assign(S,{run:mode,day:today(),seed:mode==='daily'?today():mode==='code'?data.seed:(Math.random()*2147483647)|0,code:'',
     picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,earned:0,pickBase:0,koSince:0,lapN:0,cleanT:0,unbanked:0,clock:60,peak:0,rentT:60,rentBase:0,infl:1,inflF:1,forceCut:false,lastMod:null,nextOffers:null,pickLeft:1,reroll:1,rrN:{},enh:{},ovl:{},copies:freshCopies(),mcop:Object.assign({},MOD_COPIES),pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:BOSS_EVERY,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99});
   lastShown=[];passed={};lbPosted=false;seedRng(S.seed);buildSky(S.seed);musicSetup();
-  resetRunState();player.p.set(0,player.r,0);player.v.set(0,0,0);
+  resetRunState();player.p.set(0,player.r,0);player.v.set(0,0,0);player.ghost=0;
   $('title').hidden=true;$('over').hidden=true;$('pick').hidden=true;$('hud').hidden=false;hudCache='';
   if(mode==='code'){for(const c of data.cards){S.lv[c.id]=1;S.picks.push(c.id);if(Object.keys(c.mods).length)S.mods[c.id]=c.mods;if(c.trig)S.trig[c.id]=c.trig;if(c.enh)S.enh[c.id]=true;if(c.ovl)S.ovl[c.id]=true}
     S.pickCount=S.cutAt=S.picks.length;chips();return resumePlay()}
@@ -2047,11 +2177,31 @@ $('cards').addEventListener('mouseover',e=>showCardPv(e.target.closest('.card'))
 $('cards').addEventListener('focusin',e=>showCardPv(e.target.closest('.card')));
 $('cards').addEventListener('mouseleave',hideCardPv);$('cards').addEventListener('focusout',hideCardPv);
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)choose(+b.dataset.i)});
+{const pb=$('pickbuild'),chipOf=e=>e.target.closest&&e.target.closest('.chip');
+  pb.addEventListener('mouseover',e=>{const b=chipOf(e);if(b)showBuildTip(b.dataset.id)});
+  pb.addEventListener('mouseleave',()=>showBuildTip(null));
+  pb.addEventListener('focusin',e=>{const b=chipOf(e);if(b)showBuildTip(b.dataset.id)});
+  pb.addEventListener('focusout',()=>showBuildTip(null));
+  pb.addEventListener('click',e=>{const b=chipOf(e);if(!b)return;e.stopPropagation();tipPin=tipPin===b.dataset.id?null:b.dataset.id;showBuildTip(tipPin)})}
+{const pl=$('pauselist'),pcOf=e=>e.target.closest&&e.target.closest('.pc');
+  pl.addEventListener('mouseover',e=>{const b=pcOf(e);if(b)showPauseTip(b.dataset.id)});
+  pl.addEventListener('mouseleave',()=>showPauseTip(null));
+  pl.addEventListener('focusin',e=>{const b=pcOf(e);if(b)showPauseTip(b.dataset.id)});
+  pl.addEventListener('focusout',()=>showPauseTip(null));
+  pl.addEventListener('click',e=>{const b=pcOf(e);if(!b)return;e.stopPropagation();pausePin=pausePin===b.dataset.id?null:b.dataset.id;showPauseTip(pausePin)});
+  pl.addEventListener('keydown',e=>{const b=pcOf(e);if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();b.click()}})}
 $('reroll').onclick=()=>{if(S.reroll>0){S.reroll--;showPick(true)}};
-$('mute').onclick=()=>{muted=!muted;if(musG)musG.gain.value=muted?0:.4;$('mute').textContent=muted?'SOUND OFF':'SOUND ON'};
+// Mute-all: silences everything if anything is audible; otherwise unmutes (turning both back on if both were switched off).
+$('mute').onclick=()=>{if(sfxOn()||musOn())muted=true;else{muted=false;if(!aud.sfx&&!aud.mus)setAud('sfx',true),setAud('mus',true)}audioApply()};
+$('sfxbtn').onclick=$('sfxbtn2').onclick=()=>setAud('sfx',!aud.sfx);$('musbtn').onclick=$('musbtn2').onclick=()=>setAud('mus',!aud.mus);audioApply();
 $('copy').onclick=()=>copyText($('sheet').textContent,$('copy'),$('sheet'));
 
 /* ---------- loop ---------- */
+/* Screen wake lock: keep the screen on during a run (tilt players never touch it). The browser drops the lock when the tab is hidden; we re-take it on the next frame in play. */
+let wakeLock=null,wakeBusy=false,wakeRetry=0;
+function syncWake(){if(!('wakeLock' in navigator)||wakeBusy)return;const want=(S.phase==='play'||S.phase==='pick')&&!document.hidden;
+  if(want&&!wakeLock){if(performance.now()<wakeRetry)return;wakeBusy=true;navigator.wakeLock.request('screen').then(l=>{wakeLock=l;l.addEventListener('release',()=>{if(wakeLock===l)wakeLock=null})},()=>{wakeRetry=performance.now()+5000}).finally(()=>{wakeBusy=false})}
+  else if(!want&&wakeLock){const l=wakeLock;wakeLock=null;l.release().catch(()=>{})}}
 let last=performance.now();
 function frame(now){
   const rdt=Math.min(.05,(now-last)/1000);last=now;
@@ -2060,7 +2210,7 @@ function frame(now){
   else if(S.phase==='play'&&!document.hidden){sdt=rdt*(slowT>0?.35:1);slowT-=rdt;const n=sdt>.02?2:1;for(let i=0;i<n&&S.phase==='play';i++)update(sdt/n)}
   visuals(S.phase==='play'?sdt:0,rdt);
   if(S.phase!=='title')hud();
-  music();
+  music();syncWake();
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
