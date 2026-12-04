@@ -179,17 +179,18 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
 .tbtn{width:62px;height:62px;border-radius:50%;border:4px solid var(--ink);background:var(--sun);color:var(--ink);font:700 13px var(--body);letter-spacing:.06em}
 .tbtn[data-a=jump]{background:var(--sun)}
 .tbtn{background:var(--mint)}
-@media (pointer:coarse){#abil{display:none}}
-@media (max-width:640px){
-  #lb{position:static;width:100%;max-width:360px;box-sizing:border-box}
-  #chips,#phase .cnt{display:none}
-  #phase{font-size:11px;white-space:nowrap}
-  #tracker{top:84px}
-  #abil{bottom:48px}
-  .card{flex-basis:100%;max-width:none;padding:10px 12px 12px;gap:4px;transform:none!important;box-shadow:5px 5px 0 var(--ink)}
-  .card .name{font-size:19px} .card .desc{min-height:0;font-size:14px}
-  .overlay{gap:12px;padding-top:72px} .overlay h1{line-height:1.05;text-shadow:4px 4px 0 var(--hot)} .overlay p{font-size:15px}
-}
+/* Mobile first (1.7.0): the phone layout is the only layout. Desktop keeps just its input extras (keys, hover previews). */
+#abil{display:none}
+#lb{position:static;width:100%;max-width:360px;box-sizing:border-box}
+#chips,#phase .cnt{display:none}
+#phase{font-size:11px;white-space:nowrap}
+#tracker{top:84px}
+#cards{flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-width:520px;gap:14px}
+.card{flex:none;max-width:none;padding:10px 12px 12px;gap:4px;transform:none!important;box-shadow:5px 5px 0 var(--ink)}
+.card .name{font-size:19px} .card .desc{min-height:0;font-size:14px}
+.overlay{gap:12px;padding-top:72px} .overlay h1{line-height:1.05;text-shadow:4px 4px 0 var(--hot)} .overlay p{font-size:15px}
+.tbtn{position:relative;cursor:pointer;line-height:1.1;padding:0;background:conic-gradient(var(--mint) calc(var(--cd,1)*1turn),#2a8f78 0)}
+.tbtn small{display:block;font-size:9px;opacity:.7}
 @media (prefers-reduced-motion:reduce){.card::after{display:none}#banner.go,.float,#flash.go,#score.bump,.trk.fire{animation-duration:.01s}.card,.btn{transition:none}}
 </style>
 
@@ -569,7 +570,8 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.6.7',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
+  {v:'1.7.1',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
+  {v:'1.7.0',notes:['Mobile first: desktop now uses the phone layout. One column of cards, a cleaner HUD without the build chips, and the leaderboard in the title menu.','The round ability and JUMP buttons show on desktop too, with their key under the name, and they fill up as they recharge on every device.','A quick click jumps, like a quick tap on a phone.','Phones show touch hints instead of keyboard keys on the title and pause screens.','No scoring or balance changes.']},
   {v:'1.6.6',notes:['Fix: the Hot Plate zap only hurts you if you are actually on the plate. Islands, flood pads, the mezzanine and its slides are safe, and jumping over the Bowl now counts.','The Hot Plate warning is easier to see: the plate turns red-orange and pulses faster as the zap nears.','Scoring: more zaps now count as jumped (20 each), so Hot Plate runs can score a bit higher.']},
   {v:'1.6.5',notes:['Fix: the screen no longer goes to sleep during a run, even when steering by tilt. It can sleep again when paused or on the menus.','No scoring or balance changes.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
@@ -1276,6 +1278,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 const coarse=matchMedia('(pointer:coarse)').matches;
+if(coarse)document.querySelector('#title .keys').innerHTML='Drag to roll · tap to jump';
 // Opt-in tilt steering. iOS asks for permission, so it starts from a tap. Neutral is a phone held at about 45 degrees.
 const tilt={on:false,x:0,y:0};
 try{tilt.want=localStorage.getItem('fc-tilt')==='1'}catch(_){}
@@ -1293,7 +1296,8 @@ canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(stick.id
   $('touch').hidden=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
 canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/50,dy=(e.clientY-stick.oy)/50;const d=Math.hypot(dx,dy);
   stick.maxd=Math.max(stick.maxd||0,d);if(d>1){dx/=d;dy/=d}stick.x=dx;stick.y=-dy;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
-const endStick=e=>{if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&e.pointerType==='touch'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
+const endStick=e=>{ // a quick tap or click anywhere jumps, on every device
+  if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
   stick.id=null;stick.x=stick.y=0;$('stickbase').hidden=true;$('stickknob').style.transform=''};
 canvas.addEventListener('pointerup',endStick);canvas.addEventListener('pointercancel',endStick);
 addEventListener('pointerup',()=>{jumpHeld=false});
@@ -1756,7 +1760,7 @@ function hud(){
   $('bar').classList.toggle('ready',pks.length>0&&!S.boss);
   if($('tracker').hidden!==(S.phase!=='play'))$('tracker').hidden=$('abil').hidden=S.phase!=='play';
   for(const id in trk){let f=1;if(FIRE[id])f=S.trig[id]?(trigCount[id]||0)/trigN(id):1-timers[id]/(tper[id]||1);trk[id].firstChild.style.transform=`scaleX(${clamp(f,0,1)})`}
-  for(const id in abl)abl[id].firstChild.style.transform=`scaleX(${clamp(1-cds[id]/(cdmax[id]||1),0,1)})`;
+  for(const id in abl){const f=clamp(1-cds[id]/(cdmax[id]||1),0,1);abl[id].firstChild.style.transform=`scaleX(${f})`;if(abl[id].btn)abl[id].btn.style.setProperty('--cd',f.toFixed(3))}
   if(key===hudCache)return;hudCache=key;
   if($('score').textContent!==fmt(sc)){const s=$('score');s.textContent=fmt(sc);s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}
   $('mult').textContent=L('bank')?'Unbanked '+fmt(S.unbanked):L('rent')?'Rent '+fmt(Math.max(0,S.earned-S.rentBase))+' / '+fmt(rentDue())+' in '+Math.ceil(S.rentT)+' s':L('decay')?'Peak '+fmt(S.peak):'Income '+fmt(S.income)+' · Bounties '+fmt(S.bounty);
@@ -1773,11 +1777,12 @@ function buildTracker(){
     el.lastChild.textContent=c.name+(S.trig[id]?' · '+trigById[S.trig[id]].name:'');box.appendChild(el);trk[id]=el}
   const ab=$('abil');ab.innerHTML='';let tb='';
   for(const v of VERBS){if(!L(v.id))continue;const el=document.createElement('span');el.className='abl';el.innerHTML='<i></i><b></b>';el.lastChild.textContent=v.key+' · '+v.label;ab.appendChild(el);abl[v.id]=el;
-    tb+=`<button class="tbtn" type="button" data-a="${v.id}">${v.label.toUpperCase()}</button>`}
-  $('tbtns').innerHTML=tb+'<button class="tbtn" type="button" data-a="jump">JUMP</button>';
+    tb+=`<button class="tbtn" type="button" data-a="${v.id}">${v.label.toUpperCase()}${coarse?'':'<small>'+v.key+'</small>'}</button>`}
+  $('tbtns').innerHTML=tb+`<button class="tbtn" type="button" data-a="jump">JUMP${coarse?'':'<small>SPACE</small>'}</button>`;
+  for(const b of $('tbtns').children)if(abl[b.dataset.a])abl[b.dataset.a].btn=b;
 }
 function pause(){if(S.phase!=='play')return;S.phase='pause';
-  $('pausekeys').innerHTML='<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
+  $('pausekeys').innerHTML=coarse?'Drag to roll · tap to jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.label.toUpperCase()}</kbd> ${v.label.toLowerCase()}`).join(''):'<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
   $('pauselist').innerHTML=S.picks.map(id=>{const c=byId[id],m=modNames(id),TT=c.syn?['Synergy','--lilac']:TYPE[c.type];
     return `<div class="pc" style="--c:var(${TT[1]})"><span class="cat">${TT[0]}</span><b>${c.name}${m.length?' × '+m.join(' × '):''}</b><span>${c.desc}</span><em>${c.earn?'Earned '+fmt(S.by[id]||0)+' · '+c.earn:'Does not score'}</em></div>`}).join('');
   const syns=CARDS.filter(c=>c.syn),found=syns.filter(c=>save.syn.includes(c.id)),half=syns.filter(c=>!save.syn.includes(c.id)&&c.syn.filter(L).length===1&&!excluded(c));
@@ -1901,10 +1906,13 @@ function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pvCard=null;pv.classL
   pv.innerHTML=(has?`<video class="clip" src="previews/${id}.webm" muted loop autoplay playsinline preload="auto"></video>`:'<div class="none">No preview</div>')+(has&&txt?`<div class="txt"></div>`:'');
   if(has&&txt)pv.querySelector('.txt').textContent=txt;
   const host=$('pick'),hr=host.getBoundingClientRect(),cr=b.getBoundingClientRect();
-  pv.style.width=Math.round(cr.width)+'px';pv.style.left=Math.round(cr.left-hr.left+host.scrollLeft)+'px';pv.classList.add('on');
-  // sit above the card (over the heading) when there is room, so the build and reroll below stay visible
-  const ph=pv.offsetHeight,above=cr.top-hr.top-14-ph;
-  pv.style.top=Math.round((above>=0?above:cr.bottom-hr.top+14)+host.scrollTop)+'px';const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+  // cards sit in one column, so the preview goes beside the card; on a narrow window it falls back to above or below it
+  const side=Math.min(320,cr.width),right=cr.right-hr.left+18,left=cr.left-hr.left-18-side;
+  if(right+side<=hr.width-16||left>=16){pv.style.width=side+'px';pv.style.left=Math.round((right+side<=hr.width-16?right:left)+host.scrollLeft)+'px';
+    pv.style.top=Math.round(Math.max(8,cr.top-hr.top)+host.scrollTop)+'px';pv.classList.add('on')}
+  else{pv.style.width=Math.round(cr.width)+'px';pv.style.left=Math.round(cr.left-hr.left+host.scrollLeft)+'px';pv.classList.add('on');
+    const ph=pv.offsetHeight,above=cr.top-hr.top-14-ph;
+    pv.style.top=Math.round((above>=0?above:cr.bottom-hr.top+14)+host.scrollTop)+'px'}const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
 function hideCardPv(){pvCard=null;const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
 function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<span class="chip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</span>`}).join(''):''}
 let pickArm=0;
@@ -1956,7 +1964,7 @@ function resumePlay(){
   applyStatics();timers.pick=PICK_EVERY*draftNeed();S.pickBase=S.earned;S.koSince=0;S.lapN=0;lapMk.visible=false;S.cleanT=0;zone.on=false;S.hitsSince=0;S.chainN=0;S.chainLast=-9;S.goalT=30;jumpQ=false;
   if(L('foresight'))S.nextOffers=pickOffers();else S.nextOffers=null;for(const k in actQ)actQ[k]=false;
   if(S.t===0){const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,player.r+ARENA.fy(sx,sz),sz);player.v.set(0,0,0);banner('Go!')}
-  player.inv=Math.max(player.inv,1);S.phase='play';hudCache='';last=performance.now();if(coarse)$('touch').hidden=false;
+  player.inv=Math.max(player.inv,1);S.phase='play';hudCache='';last=performance.now();$('touch').hidden=false;
 }
 function startBoss(){
   S.boss=true;S.bossDown=false;S.bossN++;S.bossEnd=S.t+BOSS_LEN;ev.bossT=3;spawnBoss();
