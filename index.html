@@ -508,6 +508,9 @@ const CARDS=[
  {id:'mezzanine',type:'rule',slot:'levels',goal:1,excludes:['bowl','dome','conveyor','crumble','paint','flood','quake','pits','swap'],name:'Mezzanine',desc:'A second plate floats above the first. Launch pads throw you up and slides bring you down. Falling off the top lands you on the bottom.',word:'Upstairs',pitch:'climb to the top deck',mods:{size:'The upper plate is 1.35× wider.'}},
 ];
 const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+// Rerolls are banked up to MAX_REROLLS so a build can't farm unlimited re-draws.
+const MAX_REROLLS=5;
+function gainReroll(){S.reroll=Math.min(MAX_REROLLS,S.reroll+1)}
 // Earnable rerolls: these cards grant a reroll every Nth time they pay out.
 const REROLL_EVERY={gold:10,flip:3,mirror:2,lava:4,quake:2,tag:6};
 for(const id in REROLL_EVERY){const c=byId[id];if(c)c.desc+=' Every '+REROLL_EVERY[id]+(c.type==='prompt'?' bounties':' catches')+' earns a reroll.'}
@@ -603,6 +606,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.8.0',notes:['Fix: you can hold at most 5 rerolls at a time. Earning rerolls (Enhanced cards, Snatch, every 10th pick, and cards that pay one out) was uncapped, so Wild Deck builds could re-draw forever until they found Countdown, Overclock and the best cards.','Balance: a new 1.8 board, because high scores from unlimited rerolls are not comparable.']},
   {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
   {v:'1.7.5',notes:['Your build: hover, tab to or tap any card in your build at a pick to read the full card (type, rarity, description, modifiers) in a panel under the chips. It never covers the offered cards or reroll.','The panel also plays the card\'s preview clip, when it has one.','Pause screen: each card now shows its rarity and what its modifiers do. Hover, tab to or tap one to watch its preview.','No scoring or balance changes.']},
@@ -1146,7 +1150,7 @@ function updatePickup(dt){
     if(!ARENA.on(o.p.x,o.p.z,1)){const[nx2,nz2]=ARENA.nearest(o.p.x,o.p.z,1);o.p.x=nx2;o.p.z=nz2}
     if(Math.hypot(player.p.x-o.p.x,player.p.z-o.p.z)<player.r+.8&&player.p.y-ARENA.fy(o.p.x,o.p.z)<3.5&&player.p.y>-4){
       const idx=o.idx,col=PK_COL[o.kind];removePickups();burst(player.p,col,12);hitStop(.06);
-      if(idx>=0){if(L('snatch')&&player.dashT>0){S.reroll++;floater('Snatched · +1 reroll',player.p.clone(),false,true)}S.phase='pick';choose(idx)}else showPick();
+      if(idx>=0){if(L('snatch')&&player.dashT>0){gainReroll();floater('Snatched · +1 reroll',player.p.clone(),false,true)}S.phase='pick';choose(idx)}else showPick();
       return}}
 }
 function pickupVisuals(rdt){const now=performance.now();
@@ -1305,7 +1309,7 @@ function music(){
 function add(n,id,p,k=1){let v=n*payMul(id)*k;
   if(stacks(id,'lucky')&&Math.random()<.25*stacks(id,'lucky'))v*=3;
   S.chainN=S.t-S.chainLast<2?(S.chainN||0)+1:1;S.chainLast=S.t;const bounty=byId[id].type==='prompt';
-  if(REROLL_EVERY[id]&&p&&(S.rrN[id]=(S.rrN[id]||0)+1)>=REROLL_EVERY[id]){S.rrN[id]=0;S.reroll++;floater('+1 reroll',p.clone?p.clone():player.p.clone(),false,true)}
+  if(REROLL_EVERY[id]&&p&&(S.rrN[id]=(S.rrN[id]||0)+1)>=REROLL_EVERY[id]){S.rrN[id]=0;gainReroll();floater('+1 reroll',p.clone?p.clone():player.p.clone(),false,true)}
   if(!bounty&&L('greed')&&ARENA.band(player.p.x,player.p.z))v*=2;
   if(!bounty&&inZone())v*=2;
   if(!bounty&&L('momentum'))v*=1+Math.min(L('openroad')?2:1,Math.hypot(player.v.x,player.v.z)/12);
@@ -2057,10 +2061,10 @@ function choose(i){
   else{const c=o.card;
     const old=slotHolder(c);if(old){removeCard(old.id);banner(c.name+' replaces '+old.name)}
     if(S.copies[c.id]>0)S.copies[c.id]--;S.lv[c.id]=1;S.picks.push(c.id);S.hearts=Math.min(S.hearts,maxH());
-    if(o.enh){S.enh[c.id]=true;if(!c.earn)S.reroll++;banner('Enhanced')}
+    if(o.enh){S.enh[c.id]=true;if(!c.earn)gainReroll();banner('Enhanced')}
     if(o.ovl&&o.freeMod){const mm=S.mods[c.id]||(S.mods[c.id]={});mm[o.freeMod.id]=(mm[o.freeMod.id]||0)+1;S.ovl[c.id]=true;banner('Overloaded: '+o.freeMod.name)}
     if(c.id==='garage')S.forceCut=true;if(c.id==='countdown')S.clock=Math.max(S.clock,90);if(c.syn&&!save.syn.includes(c.id)){save.syn.push(c.id);persist()}}
-  S.pickCount++;if(S.pickCount%10===0)S.reroll++;snd(660,.12,'square',.05,400);
+  S.pickCount++;if(S.pickCount%10===0)gainReroll();snd(660,.12,'square',.05,400);
   if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id):modLeft(x.trig?'trig':x.mod.id)>0));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
   if(L('compound'))S.infl*=1.05;
   if(L('pact')){const pr=CARDS.filter(c=>c.type==='prompt'&&FIRE[c.id]&&!L(c.id)&&unlocked(c.id)&&!excluded(c));const c=drawCards(pr,1)[0]||pr[Math.floor(rng()*pr.length)];if(c){S.copies[c.id]=Math.max(0,(S.copies[c.id]||0)-1);S.lv[c.id]=1;S.picks.push(c.id);floater('Pact: '+c.name,player.p.clone(),true)}}
