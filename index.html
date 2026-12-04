@@ -569,6 +569,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.7.3',notes:['Easier, more precise steering. On the ground the ball now stops quickly when you let go, brakes when you push the other way, and turns sharply instead of drifting wide. Top speed is unchanged, and ice, slides, dashes and knockback still slide.','Drag steering has a small dead zone, a gentler curve for fine moves, and the stick follows your thumb so you can reverse instantly.','Tilt steering is smoother, with no jump as you leave the dead zone.','Balance: steering changes make dodging easier, so scores from this version are on a new board.']},
   {v:'1.6.4',notes:['Rarity badges: the rarity now sits in its own dark tag (gold with a star for rare) and no longer wraps onto two lines.','Rare cards get a gold double ring so they stand apart from uncommons, and rare and uncommon cards keep their lift shadow on hover.','Hover previews now open above the card when there is room, so they no longer cover your build or the reroll button.','No scoring or balance changes.']},
   {v:'1.6.3',notes:['Tilt steering can now be toggled from the title screen, not just the pause menu.','On iOS, Start re-asks motion permission if tilt was left on.','No scoring or balance changes.']},
   {v:'1.6.2',notes:['Fix: with Double Draft, a modifier whose last copy you just took is no longer offered again for the second pick.','No scoring or balance changes.']},
@@ -1282,8 +1283,12 @@ canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(stick.id
   stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t0=performance.now();stick.maxd=0;
   const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.hidden=false;sb.style.left=(e.clientX-r.left)+'px';sb.style.top=(e.clientY-r.top)+'px';
   $('touch').hidden=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
-canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/50,dy=(e.clientY-stick.oy)/50;const d=Math.hypot(dx,dy);
-  stick.maxd=Math.max(stick.maxd||0,d);if(d>1){dx/=d;dy/=d}stick.x=dx;stick.y=-dy;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
+// Drag stick: 60px to full speed, a 6px dead zone, a gentle curve for fine moves, and the base follows your thumb past the edge so reversing is instant.
+const STICK_R=60,STICK_DZ=.1;
+canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/STICK_R,dy=(e.clientY-stick.oy)/STICK_R;let d=Math.hypot(dx,dy);
+  stick.maxd=Math.max(stick.maxd||0,d*1.2);
+  if(d>1){stick.ox+=(dx-dx/d)*STICK_R;stick.oy+=(dy-dy/d)*STICK_R;dx/=d;dy/=d;d=1;const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.style.left=(stick.ox-r.left)+'px';sb.style.top=(stick.oy-r.top)+'px'}
+  const m=d<STICK_DZ?0:Math.pow((d-STICK_DZ)/(1-STICK_DZ),1.5)/d;stick.x=dx*m;stick.y=-dy*m;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
 const endStick=e=>{if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&e.pointerType==='touch'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
   stick.id=null;stick.x=stick.y=0;$('stickbase').hidden=true;$('stickknob').style.transform=''};
 canvas.addEventListener('pointerup',endStick);canvas.addEventListener('pointercancel',endStick);
@@ -1434,13 +1439,20 @@ function update(dt){
   // --- player control
   fwd.copy(camFwd);right.set(-fwd.z,0,fwd.x);
   let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x, iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+stick.y;
-  if(tilt.on){ix+=tilt.x;iy+=tilt.y}
+  if(tilt.on){ // tilt: smooth dead zone, a gentle curve and a little smoothing so the ball doesn't jitter
+    const tx=tilt.x,ty=tilt.y,tl=Math.min(1,Math.hypot(tx,ty)),tm=tl<.06?0:Math.pow((tl-.06)/.94,1.4)/tl,ks=1-Math.exp(-dt/.07);
+    tilt.sx=(tilt.sx||0)+(tx*tm-(tilt.sx||0))*ks;tilt.sy=(tilt.sy||0)+(ty*tm-(tilt.sy||0))*ks;ix+=tilt.sx;iy+=tilt.sy}
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il}
   if(ev.mirrorT>0){ix=-ix;iy=-iy}
   const mx=fwd.x*iy+right.x*ix, mz=fwd.z*iy+right.z*ix;
   if(il>.1)player.face.set(mx,0,mz).normalize();
   const acc=player.g?(ice?13:L('sticky')?26:46):21; // tighter steering than 1.1: snappier ground accel, more air control
   player.v.x+=mx*acc*dt;player.v.z+=mz*acc*dt;
+  // Braking and sharp turns (1.7.3): on the ground, extra grip kills drift the stick isn't asking for. Top speed is unchanged.
+  if(player.g&&!ice&&!player.slide&&player.dashT<=0&&player.inv<1){const kb=Math.exp(-9*dt),vx=player.v.x,vz=player.v.z;
+    if(il<.1){player.v.x*=kb;player.v.z*=kb} // let go: stop quickly
+    else{const ml=Math.hypot(mx,mz),ux=mx/ml,uz=mz/ml,along=vx*ux+vz*uz,px=vx-along*ux,pz=vz-along*uz,a2=along<0?along*kb:along; // sideways drift and reversing brake
+      player.v.x=ux*a2+px*kb;player.v.z=uz*a2+pz*kb}}
   if(L('glider')&&!player.g&&(keys.Space||jumpHeld)&&player.v.y<-2.5)player.v.y=-2.5;
   player.coyote=player.g?.12:player.coyote-dt;if(player.g)player.airJ=L('djump')?Math.round(mv('djump','count'))+(L('triple')?1:0):0;
   if(jumpQ){
