@@ -141,7 +141,22 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
 .fbform textarea{font:500 15px var(--body);padding:9px 12px;border:3px solid var(--paper);background:var(--ink);color:var(--paper);min-height:84px;resize:vertical;width:100%;box-sizing:border-box}
 .fbform .eyebrow{text-align:center}
 #pickbuild{max-width:980px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:12px;margin-top:6px}
-#pickbuild .chip{display:inline-block;padding:2px 8px;border:2px solid var(--ink);background:var(--c);color:var(--ink);font-weight:700}
+#pickbuild .chip{display:inline-block;padding:2px 8px;border:2px solid var(--ink);background:var(--c);color:var(--ink);font:700 12px var(--body);cursor:help}
+#pickbuild .chip:hover,#pickbuild .chip:focus-visible,#pickbuild .chip.on{outline:3px solid var(--paper);outline-offset:1px}
+#buildtip,#pausetip{width:min(640px,100%);min-height:130px;box-sizing:border-box;font-size:13px;line-height:1.4;text-align:left}
+@media (hover:hover){#pausetip,#buildtip{min-height:320px}} /* room for the full preview, so opening one never moves the list or chips out from under the pointer (touch pins instead of hovering) */
+#buildtip .hint,#pausetip .hint{display:block;text-align:center;font-size:12px;opacity:.7}
+.bt{display:grid;grid-template-columns:1fr minmax(120px,40%);gap:10px;align-items:start}
+.bt .pc{border-width:3px;box-shadow:4px 4px 0 var(--ink)}
+.bt .clipbox{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:6px;font-size:12px}
+.bt .clip{display:block;width:100%;aspect-ratio:16/9;background:var(--ink);object-fit:cover}
+.bt .none{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:rgba(10,7,32,.08);border:2px dashed var(--ink);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+#pauselist .pc{cursor:help}
+#pauselist .pc:hover,#pauselist .pc:focus-visible,#pauselist .pc.on{outline:3px solid var(--sun);outline-offset:1px}
+.pc .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pc .rar{font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:2px 6px}
+.pc .rar.rare{color:var(--sun)}
+.pc ul{margin:0;padding-left:18px}
 .card .num{font-weight:700;font-size:12px;letter-spacing:.1em;opacity:.55}
 #lb{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:260px;background:var(--ink);border:3px solid var(--paper);box-shadow:6px 6px 0 var(--hot);padding:10px 12px;display:flex;flex-direction:column;gap:6px;text-align:left}
 #lb h3{margin:0;font-family:var(--display);font-weight:400;font-size:18px;color:var(--sun)}
@@ -260,6 +275,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <div id="cards"></div>
     <div id="cardpv" aria-hidden="true"></div>
     <div id="pickbuild"></div>
+    <div id="buildtip" aria-live="polite"></div>
     <div class="rowbtns"><button id="reroll" class="btn ghost" type="button">REROLL (1 LEFT)</button><button id="skip" class="btn ghost" type="button" hidden>KEEP EVERYTHING</button></div>
   </div>
 
@@ -268,6 +284,7 @@ kbd{font:700 12px var(--body);background:var(--ink);padding:2px 6px;border:1px s
     <h2>Your build</h2>
     <p class="keys" id="pausekeys"></p>
     <p class="keys" id="recipe"></p>
+    <div id="pausetip" aria-live="polite"></div>
     <div id="pauselist"></div>
     <div class="rowbtns">
       <button id="resume" class="btn" type="button">Resume</button>
@@ -575,6 +592,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.7.5',notes:['Your build: hover, tab to or tap any card in your build at a pick to read the full card (type, rarity, description, modifiers) in a panel under the chips. It never covers the offered cards or reroll.','The panel also plays the card\'s preview clip, when it has one.','Pause screen: each card now shows its rarity and what its modifiers do. Hover, tab to or tap one to watch its preview.','No scoring or balance changes.']},
   {v:'1.7.4',notes:['Separate Sound effects and Music toggles on the title screen and in the pause menu. Each is remembered between visits.','The HUD SOUND button still mutes everything at once.','No scoring or balance changes.']},
   {v:'1.7.3',notes:['Fix: standing on a Floating Island (or a flood pad) no longer drops you through it when a pit, crack or crumbled tile opens underneath. Rolling off the edge over a hole still drops you in.','Floating Islands, flood pads and the Mezzanine upper plate now cast a soft shadow straight down, so you can see where they are from above.','No scoring or balance changes.']},
   {v:'1.7.2',notes:['Fix: right-clicking the game no longer locks the ball rolling in one direction. Right and middle clicks no longer steer, and the browser menu stays closed over the game.','Steering now resets if the pointer is lost, such as when you switch windows.','No scoring or balance changes.']},
@@ -1809,13 +1827,21 @@ function buildTracker(){
 }
 function pause(){if(S.phase!=='play')return;S.phase='pause';
   $('pausekeys').innerHTML=coarse?'Drag to roll · tap to jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.label.toUpperCase()}</kbd> ${v.label.toLowerCase()}`).join(''):'<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
-  $('pauselist').innerHTML=S.picks.map(id=>{const c=byId[id],m=modNames(id),TT=c.syn?['Synergy','--lilac']:TYPE[c.type];
-    return `<div class="pc" style="--c:var(${TT[1]})"><span class="cat">${TT[0]}</span><b>${c.name}${m.length?' × '+m.join(' × '):''}</b><span>${c.desc}</span><em>${c.earn?'Earned '+fmt(S.by[id]||0)+' · '+c.earn:'Does not score'}</em></div>`}).join('');
+  $('pauselist').innerHTML=S.picks.map(id=>buildCardHTML(id).replace('<div class="pc"',`<div class="pc" tabindex="0" role="button" data-id="${id}"`)).join('');
+  pausePin=null;showPauseTip(null);
   const syns=CARDS.filter(c=>c.syn),found=syns.filter(c=>save.syn.includes(c.id)),half=syns.filter(c=>!save.syn.includes(c.id)&&c.syn.filter(L).length===1&&!excluded(c));
   const hint=half.length?half[Math.floor(Math.random()*half.length)]:null;
   $('recipe').textContent='Synergies found: '+found.length+' of '+syns.length+(hint?' · Hint: '+byId[hint.syn.find(L)].name+' combines with something':'');
   $('pause').hidden=false}
-function resume(){if(S.phase!=='pause')return;$('pause').hidden=true;S.phase='play';last=performance.now()}
+function resume(){if(S.phase!=='pause')return;$('pause').hidden=true;clearTip('pausetip');S.phase='play';last=performance.now()}
+// Full text of a card in your build: type, rarity, description, modifiers and flags. Used by the pause list and the pick-screen build chips.
+function buildCardHTML(id){const c=byId[id],m=modNames(id),TT=c.syn?['Synergy','--lilac']:TYPE[c.type],r=rarityOf(c);
+  const fx=MODS.filter(x=>stacks(id,x.id)).map(x=>{const n=stacks(id,x.id);
+    return `<li><b>${x.name}${n>1?' ×'+n:''}</b>: ${x.id==='score'?'pays double'+(n>1?' per copy':''):x.id==='lucky'?'payouts have a 25% chance to pay triple':(c.mods&&c.mods[x.id])||'stronger'}</li>`});
+  if(S.trig[id]){const t=trigById[S.trig[id]];fx.push(`<li><b>${t.name}</b>: fires ${t.text} instead of on its timer</li>`)}
+  if(S.enh[id])fx.push(`<li><b>★ Enhanced</b>: ${c.earn?'pays ×1.25':'+1 reroll'}</li>`);
+  if(S.ovl[id])fx.push('<li><b>⚡ Overloaded</b>: came with a free modifier</li>');
+  return `<div class="pc" style="--c:var(${TT[1]})"><span class="top"><span class="cat">${TT[0]}</span><span class="rar ${r}">${r==='rare'?'★ ':''}${r}</span></span><b>${c.name}${m.length?' × '+m.join(' × '):''}</b><span>${c.desc}</span>${fx.length?'<ul>'+fx.join('')+'</ul>':''}<em>${c.earn?'Earned '+fmt(S.by[id]||0)+' · '+c.earn:'Does not score'}</em></div>`}
 function chips(){$('chips').innerHTML=S.picks.map(id=>{const c=byId[id],m=modNames(id);
   return `<span class="chip" style="--c:var(${TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' <b>× '+m.join(' × ')+'</b>':''}</span>`}).join('')}
 
@@ -1940,7 +1966,28 @@ function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pvCard=null;pv.classL
     const ph=pv.offsetHeight,above=cr.top-hr.top-14-ph;
     pv.style.top=Math.round((above>=0?above:cr.bottom-hr.top+14)+host.scrollTop)+'px'}const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
 function hideCardPv(){pvCard=null;const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
-function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<span class="chip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</span>`}).join(''):''}
+function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<button type="button" class="chip" data-id="${id}" aria-controls="buildtip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</button>`}).join(''):'';
+  tipPin=null;showBuildTip(null)}
+// Build chips: hover, focus or tap one to read the full card in a fixed slot under your build (never over the offers or reroll).
+let tipPin=null;
+function showBuildTip(id){const t=$('buildtip');id=id||tipPin;
+  t.hidden=!S.picks.length;if(t.hidden)return;
+  for(const b of $('pickbuild').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.id===id);
+  setTip(t,id,'read it')}
+// Card panel plus its preview clip (same clips as the offer previews), or a hint when nothing is chosen.
+function setTip(t,id,what,noCard){const ok=id&&byId[id]&&S.picks.includes(id);
+  if(t.dataset.id===(ok?id:'')&&t.firstChild)return; // same card: don't restart the clip
+  t.dataset.id=ok?id:'';
+  if(!ok){t.innerHTML=`<span class="hint">${coarse?'Tap':'Hover or tab to'} a card in your build to ${what}.</span>`;return}
+  const c=byId[id],has=PREVIEW_IDS.has(id),txt=previewText({card:c});
+  t.innerHTML=`<div class="bt"${noCard?' style="grid-template-columns:minmax(0,360px);justify-content:center"':''}>${noCard?'':buildCardHTML(id)}<div class="clipbox">${has?`<video class="clip" src="previews/${id}.webm" muted loop autoplay playsinline preload="auto"></video>`:'<div class="none">No preview</div>'}${noCard?'<b style="display:block;margin-top:6px">'+c.name+'</b>':''}${has&&txt?'<div style="margin-top:6px;font-style:italic"></div>':''}</div></div>`;
+  if(has&&txt)t.querySelector('.clipbox>div:last-child').textContent=txt;
+  const v=t.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+// Pause screen: the list already shows each card, so hovering, focusing or tapping one plays its preview above the list.
+let pausePin=null;
+function showPauseTip(id){const t=$('pausetip');id=id||pausePin;
+  for(const b of $('pauselist').querySelectorAll('.pc'))b.classList.toggle('on',b.dataset.id===id);
+  setTip(t,id,'watch its preview',true)}
 let pickArm=0;
 function showPick(reroll){
   S.phase='pick';
@@ -1986,7 +2033,8 @@ function choose(i){
 
 /* ---------- flow ---------- */
 // After a choice: apply the new card and carry on from exactly where play stopped.
-function resumePlay(){
+function clearTip(k){const t=$(k);t.innerHTML='';t.dataset.id=''}
+function resumePlay(){clearTip('buildtip');
   applyStatics();timers.pick=PICK_EVERY*draftNeed();S.pickBase=S.earned;S.koSince=0;S.lapN=0;lapMk.visible=false;S.cleanT=0;zone.on=false;S.hitsSince=0;S.chainN=0;S.chainLast=-9;S.goalT=30;jumpQ=false;
   if(L('foresight'))S.nextOffers=pickOffers();else S.nextOffers=null;for(const k in actQ)actQ[k]=false;
   if(S.t===0){const[sx,sz]=ARENA.nearest(0,0,2);player.p.set(sx,player.r+ARENA.fy(sx,sz),sz);player.v.set(0,0,0);banner('Go!')}
@@ -2063,6 +2111,19 @@ $('cards').addEventListener('mouseover',e=>showCardPv(e.target.closest('.card'))
 $('cards').addEventListener('focusin',e=>showCardPv(e.target.closest('.card')));
 $('cards').addEventListener('mouseleave',hideCardPv);$('cards').addEventListener('focusout',hideCardPv);
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)choose(+b.dataset.i)});
+{const pb=$('pickbuild'),chipOf=e=>e.target.closest&&e.target.closest('.chip');
+  pb.addEventListener('mouseover',e=>{const b=chipOf(e);if(b)showBuildTip(b.dataset.id)});
+  pb.addEventListener('mouseleave',()=>showBuildTip(null));
+  pb.addEventListener('focusin',e=>{const b=chipOf(e);if(b)showBuildTip(b.dataset.id)});
+  pb.addEventListener('focusout',()=>showBuildTip(null));
+  pb.addEventListener('click',e=>{const b=chipOf(e);if(!b)return;e.stopPropagation();tipPin=tipPin===b.dataset.id?null:b.dataset.id;showBuildTip(tipPin)})}
+{const pl=$('pauselist'),pcOf=e=>e.target.closest&&e.target.closest('.pc');
+  pl.addEventListener('mouseover',e=>{const b=pcOf(e);if(b)showPauseTip(b.dataset.id)});
+  pl.addEventListener('mouseleave',()=>showPauseTip(null));
+  pl.addEventListener('focusin',e=>{const b=pcOf(e);if(b)showPauseTip(b.dataset.id)});
+  pl.addEventListener('focusout',()=>showPauseTip(null));
+  pl.addEventListener('click',e=>{const b=pcOf(e);if(!b)return;e.stopPropagation();pausePin=pausePin===b.dataset.id?null:b.dataset.id;showPauseTip(pausePin)});
+  pl.addEventListener('keydown',e=>{const b=pcOf(e);if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();b.click()}})}
 $('reroll').onclick=()=>{if(S.reroll>0){S.reroll--;showPick(true)}};
 // Mute-all: silences everything if anything is audible; otherwise unmutes (turning both back on if both were switched off).
 $('mute').onclick=()=>{if(sfxOn()||musOn())muted=true;else{muted=false;if(!aud.sfx&&!aud.mus)setAud('sfx',true),setAud('mus',true)}audioApply()};
