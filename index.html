@@ -44,7 +44,7 @@ body{background:var(--sky-deep);color:var(--paper);font-family:var(--body);font-
 #chips{display:flex;flex-wrap:wrap;gap:4px;max-width:min(440px,34%);max-height:104px;overflow:hidden;opacity:.9}
 .chip b{color:var(--sun)}
 .chip{font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 6px;background:var(--ink);border-left:6px solid var(--c)}
-#mute,#pausebtn{pointer-events:auto;font:700 12px var(--body);letter-spacing:.1em;color:var(--paper);background:var(--ink);border:0;padding:6px 10px;cursor:pointer}
+#mute,#pausebtn,#recenter{pointer-events:auto;font:700 12px var(--body);letter-spacing:.1em;color:var(--paper);background:var(--ink);border:0;padding:6px 10px;cursor:pointer}
 #tracker{position:absolute;top:62px;left:50%;transform:translateX(-50%);width:min(620px,56%);display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding-inline:max(16px,env(safe-area-inset-left,0px))}
 .trk,.abl{position:relative;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;background:var(--ink);border:1px solid var(--hot);overflow:hidden;white-space:nowrap}
 .trk i,.abl i{position:absolute;inset:0;background:var(--hot);opacity:.6;transform-origin:left;transform:scaleX(0)}
@@ -208,13 +208,26 @@ a.btn{text-decoration:none;display:inline-block}
 #lb{position:static;width:100%;max-width:360px;box-sizing:border-box}
 #chips,#phase .cnt{display:none}
 #phase{font-size:11px;white-space:nowrap}
-#tracker{top:84px}
+#tracker{top:calc(84px + env(safe-area-inset-top,0px))}
 #cards{flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-width:520px;gap:14px}
 .card{flex:none;max-width:none;padding:10px 12px 12px;gap:4px;transform:none!important;box-shadow:5px 5px 0 var(--ink)}
 .card .name{font-size:19px} .card .desc{min-height:0;font-size:14px}
 .overlay{gap:12px;padding-top:72px} .overlay h1{line-height:1.05;text-shadow:4px 4px 0 var(--hot)} .overlay p{font-size:15px}
 .tbtn{position:relative;cursor:pointer;line-height:1.1;padding:0;background:conic-gradient(var(--mint) calc(var(--cd,1)*1turn),#2a8f78 0)}
 .tbtn small{display:block;font-size:9px;opacity:.7}
+/* Both phone orientations (1.7.1): keep clear of notches and home bars, and use the width when a phone lies on its side. */
+#hud{padding-block:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-bottom,0px))}
+.overlay{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+@media (orientation:landscape) and (max-height:540px){
+  .overlay{gap:8px;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+  #pick{padding-top:calc(54px + env(safe-area-inset-top,0px))}
+  .overlay h1{font-size:clamp(32px,9vh,52px)} .overlay h2{font-size:clamp(20px,6vh,30px)}
+  #cards{flex-direction:row;flex-wrap:wrap;max-width:980px;align-items:stretch;gap:12px}
+  .card{flex:1 1 200px;max-width:320px}
+  #tracker{top:calc(52px + env(safe-area-inset-top,0px));width:min(620px,60%)}
+  #tbtns{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:300px}
+  #pauselist{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+}
 @media (prefers-reduced-motion:reduce){.card::after{display:none}#banner.go,.float,#flash.go,#score.bump,.trk.fire{animation-duration:.01s}.card,.btn{transition:none}}
 </style>
 
@@ -229,7 +242,7 @@ a.btn{text-decoration:none;display:inline-block}
     </div>
     <div class="hudrow" style="align-items:flex-end">
       <div id="chips"></div>
-      <div style="display:flex;gap:6px"><button id="pausebtn" type="button">PAUSE</button><button id="mute" type="button">SOUND ON</button></div>
+      <div style="display:flex;gap:6px"><button id="recenter" type="button" hidden>RECENTER</button><button id="pausebtn" type="button">PAUSE</button><button id="mute" type="button">SOUND ON</button></div>
     </div>
     <div id="tracker"></div>
     <div id="abil"></div>
@@ -298,6 +311,7 @@ a.btn{text-decoration:none;display:inline-block}
     <div class="rowbtns">
       <button id="resume" class="btn" type="button">Resume</button>
       <button id="tiltbtn" class="btn ghost" type="button" hidden>TILT: OFF</button>
+      <button id="recenter2" class="btn ghost" type="button" hidden>RECENTER TILT</button>
       <button id="sfxbtn" class="btn ghost" type="button">SFX: ON</button>
       <button id="musbtn" class="btn ghost" type="button">MUSIC: ON</button>
       <button id="endrun" class="btn ghost" type="button">END RUN</button>
@@ -406,7 +420,7 @@ const CARDS=[
  {id:'bomb',type:'rule',name:'Bomb Toss',desc:'F: lob a bomb that blows everything else outward.',pitch:'lob bombs',mods:{count:'Throws two bombs.',size:'Blasts are 1.6× wider.',force:'Blasts throw 1.6× harder.',speed:'Recharges 1.5× faster.'}},
  {id:'blink',type:'rule',name:'Blink',desc:'Q: teleport a short way in the direction you are moving.',pitch:'blink',mods:{size:'Blinks 1.6× further.',speed:'Recharges 1.5× faster.'}},
  {id:'paint',type:'rule',goal:1,name:'Painter',desc:'Roll over the plate to paint it. Paint fades, so keep covering ground.',earn:1,word:'Paint Job',pitch:'paint the floor',mods:{size:'A 1.6× wider brush.',force:'Paint lasts 1.6× longer.',speed:'Wet Paint pays 1.5× as often.'},modReq:{speed:'wetpaint'}},
- {id:'juggle',type:'rule',goal:1,name:'Keepy-Uppy',desc:'A beach ball drops in. Hit it while it is in the air.',earn:1,word:'Juggle',pitch:'juggle a beach ball',mods:{count:'Two beach balls.'}},
+ {id:'juggle',type:'rule',goal:1,name:'Uppies',desc:'A balloon drifts down. Bop it while it is in the air to keep it up.',earn:1,word:'Uppies',pitch:'keep a balloon up',mods:{count:'Two balloons.'}},
  {id:'crates',type:'rule',goal:1,name:'Demolition',desc:'Crates pile up. Smash them by ramming at full speed, or with anything that hits hard.',earn:1,word:'Demolition',pitch:'smash crates',mods:{count:'Twice as many crates.'}},
  {id:'glass',type:'rule',name:'Glass Cannon',desc:'You can only hold 3 hearts. Everything pays ×1.5.',word:'Glass'},
  {id:'hunter',type:'rule',name:'Bounty Hunter',desc:'Every 12th bounty you collect heals a heart (8s cooldown).',word:'Bounty'},
@@ -427,7 +441,7 @@ const CARDS=[
  {id:'clean',type:'rule',slot:'draft',name:'Clean Hands',desc:'The next card appears after 15 s without losing a heart.',word:'Spotless'},
  {id:'runaway',type:'rule',slot:'draft',name:'Runaway',desc:'Cards flee from you. Catch them.',word:'Runaway'},
  {id:'skyfall',type:'rule',slot:'draft',name:'Skyfall',desc:'Cards fall from the sky like meteors. Don\'t be under one.',word:'Skyfall'},
- {id:'quick',type:'rule',slot:'style',name:'Quick Draft',desc:'No pause. All three options land on the plate as cards. Roll into the one you want.',word:'Quickdraw'},
+ {id:'quick',type:'rule',slot:'style',name:'Quick Draft',desc:'No pause. All three options land on the plate as cards. Roll into the one you want. Cards you take this way pay ×2 for the rest of the run.',word:'Quickdraw'},
  {id:'blind',type:'rule',slot:'style',name:'Blind Draft',desc:'You only see what type each card is. Everything pays ×1.25.',word:'Blind'},
  {id:'double',type:'rule',slot:'style',name:'Double Draft',desc:'Pick 2 of 5 each time, but cards come half as often.',word:'Double-Dip'},
  {id:'wild',type:'rule',slot:'style',name:'Wild Deck',desc:'Hands mix rules, prompts and modifiers freely.',word:'Wild'},
@@ -450,7 +464,7 @@ const CARDS=[
  {id:'seesaw',type:'rule',slot:'tilt',name:'Seesaw',desc:'The plate tips toward wherever the weight is, the boss included.',word:'Seesaw'},
  {id:'wobble',type:'rule',slot:'tilt',name:'Wobble',desc:'Every few seconds the plate shudders in a random direction.',word:'Wobbly'},
  {id:'fence',type:'rule',slot:'edge',excludes:['sumo','chasers','matador','headhunt'],name:'Fence',desc:'A rail around the edge. Nothing rolls off, but nothing gets knocked off either.',word:'Fenced'},
- {id:'wrap',type:'rule',slot:'edge',excludes:['sumo','chasers','matador','headhunt'],name:'Wraparound',desc:'Fall off one side and drop back in on the other. No hearts lost.',word:'Looping'},
+ {id:'wrap',type:'rule',slot:'edge',retired:1,excludes:['sumo','chasers','matador','headhunt'],name:'Wraparound',desc:'Fall off one side and drop back in on the other. No hearts lost.',word:'Looping'},
  {id:'rim',type:'rule',slot:'edge',name:'Rubber Rim',desc:'The edge bounces you back, once per second.',word:'Rubber'},
  {id:'daynight',type:'rule',slot:'sky',name:'Day/Night',desc:'Day and night trade places every 10 s. Prompt bounties ×1.25.',word:'Twilight'},
  {id:'fog',type:'rule',slot:'sky',name:'Fog',desc:'Thick fog hides the far side of the plate. Prompt bounties ×1.25.',word:'Foggy'},
@@ -465,7 +479,7 @@ const CARDS=[
  {id:'pinwiz',type:'rule',syn:['bowl','stampede'],name:'Pinball Wizard',desc:'Boulders bounce off the bowl\'s rim and keep rolling. Stampedes pay double.',word:'Wizard'},
  {id:'swinger',type:'rule',syn:['islands','grapple'],name:'Swinger',desc:'Grappling across a gap between islands pays.',earn:'30 per gap crossed',word:'Swinger'},
  {id:'spincycle',type:'rule',syn:['turntable','flip'],name:'Spin Cycle',desc:'Hiccups on a spinning plate pay triple.',word:'Spin Cycle'},
- {id:'laprunner',type:'rule',syn:['wrap','dash'],name:'Lap Runner',desc:'Going over one edge and coming back on the other pays.',earn:'20 per wrap',word:'Lapping'},
+ {id:'laprunner',type:'rule',retired:1,syn:['wrap','dash'],name:'Lap Runner',desc:'Going over one edge and coming back on the other pays.',earn:'20 per wrap',word:'Lapping'},
  {id:'tabletilt',type:'rule',syn:['fence','bumpers'],name:'Table Tilt',desc:'Every bumper you hit pays.',earn:'5 per bumper hit',word:'Arcade'},
  {id:'freshcoat',type:'rule',syn:['crumble','paint'],name:'Fresh Coat',desc:'Painted tiles don\'t crumble.',word:'Fresh'},
  {id:'assembly',type:'rule',syn:['conveyor','crates'],name:'Assembly Line',desc:'Crates ride the belts, and smashed crates pay double.',word:'Assembly'},
@@ -477,13 +491,13 @@ const CARDS=[
  {id:'triple',type:'rule',syn:['djump','air'],name:'Triple Jump',desc:'One more jump in mid-air, and airtime pays double.',word:'Triple'},
  {id:'phase',type:'rule',syn:['blink','tag'],name:'Phase Catch',desc:'Blinking through a runner catches it.',word:'Phantom'},
  {id:'chainblast',type:'rule',syn:['bomb','crates'],name:'Chain Blast',desc:'Smashed crates explode.',word:'Chain'},
- {id:'zerog',type:'rule',syn:['juggle','moon'],name:'Zero-G Rally',desc:'Beach balls float, and mid-air hits pay double.',word:'Zero-G'},
+ {id:'zerog',type:'rule',syn:['juggle','moon'],name:'Zero-G Rally',desc:'Balloons hang even longer, and mid-air hits pay double.',word:'Zero-G'},
  {id:'polarity',type:'rule',syn:['magnet','mines'],name:'Polarity',desc:'Mines drift away from you.',word:'Polar'},
  {id:'glider',type:'rule',syn:['gust','moon'],name:'Glider',desc:'Hold jump while falling to glide.',word:'Gliding'},
  {id:'snatch',type:'rule',syn:['quick','dash'],name:'Snatch',desc:'Dash through a card on the plate to take it and earn a reroll.',word:'Snatch'},
  {id:'gambler',type:'rule',syn:['blind','combo'],name:'Gambler',desc:'Hot Streak builds up to ×3 instead of ×2.',word:'Gambler'},
  {id:'compound',type:'rule',syn:['quota','combo'],name:'Compound Interest',desc:'Every card you take raises all pay by 5%.',word:'Compound'},
- {id:'armored',type:'rule',syn:['bank','wrap'],name:'Armored Car',desc:'Wrapping around banks your points.',word:'Armored'},
+ {id:'armored',type:'rule',retired:1,syn:['bank','wrap'],name:'Armored Car',desc:'Wrapping around banks your points.',word:'Armored'},
  {id:'landlord',type:'rule',syn:['rent','hunter'],name:'Landlord',desc:'Paying the rent heals a heart.',word:'Landlord'},
  {id:'overclock',type:'rule',syn:['countdown','combo'],name:'Overclock',desc:'The clock stops while you\'re on a hot streak.',word:'Overclocked'},
  {id:'wetpaint',type:'rule',needs:'paint',req:()=>L('paint'),name:'Wet Paint',desc:'Painter pays for being painted: every painted tile pays out every 2 s while its paint lasts. Painting itself pays nothing.',earn:'0.5 per tile every 2 s',word:'Wet',mods:{}},
@@ -515,7 +529,7 @@ function gainReroll(){S.reroll=Math.min(MAX_REROLLS,S.reroll+1)}
 const REROLL_EVERY={gold:10,flip:3,mirror:2,lava:4,quake:2,tag:6};
 for(const id in REROLL_EVERY){const c=byId[id];if(c)c.desc+=' Every '+REROLL_EVERY[id]+(c.type==='prompt'?' bounties':' catches')+' earns a reroll.'}
 // Base payouts, tuned from bot-played sprints so one sprint of any scoring card is worth roughly the same.
-const PAY={orbs:10,sumo:30,hill:6,air:3,tag:28,courier:23,meteors:10,chasers:20,laser:25,flip:25,shrink:40,turrets:8,gold:5,stampede:35,gust:35,mines:8,mirror:40,lava:35,paint:2,wetpaint:.5,slipstream:2,quakerider:6,floatisland:30,walls:30,simon:12,katamari:8,mezzanine:2,juggle:12,crates:12,quake:30,tornado:25,flood:30,swap:25,pits:10};
+const PAY={orbs:10,sumo:30,hill:6,air:3,tag:28,courier:23,meteors:10,chasers:20,laser:25,flip:25,shrink:40,turrets:8,gold:5,stampede:35,gust:35,mines:8,mirror:40,lava:35,paint:2,wetpaint:.5,slipstream:2,quakerider:6,floatisland:30,walls:30,simon:12,katamari:8,mezzanine:2,juggle:15,crates:12,quake:30,tornado:25,flood:30,swap:25,pits:10};
 const UNIT={orbs:['per orb',1],sumo:['per pin',1],hill:['per second inside',2],air:['per second airborne',4],tag:['per catch',1],courier:['per checkpoint',1],meteors:['per meteor dodged',1],
   chasers:['per bully knocked off',1],laser:['per bar jumped',1],flip:['per hiccup landed',1],shrink:['per squeeze survived',1],turrets:['per shot dodged',1],gold:['per coin',1],
   stampede:['per stampede survived',1],gust:['per gust weathered',1],mines:['per mine that fizzles',1],mirror:['per flip survived',1],lava:['per zap jumped',1],paint:['per tile painted',1],wetpaint:['per painted tile, every 2 s',1],slipstream:['per 0.1 s of dashing',1],quakerider:['per bounce during a quake',1],floatisland:['per island ridden',1],walls:['per wall set survived',1],simon:['per step of a sequence',1],katamari:['per thing picked up (× your size)',1],mezzanine:['per 0.5 s on the upper plate',1],juggle:['per mid-air hit',1],crates:['per crate',1],quake:['per quake survived',1],tornado:['per twister survived',1],flood:['per flood kept dry',1],swap:['per swap survived',1],pits:['per pit dodged',1]};
@@ -557,7 +571,7 @@ const maxH=()=>L('sudden')?1:L('glass')?3:MAXH;
 const VERBS=[{id:'dash',key:'Shift',label:'Dash'},{id:'grapple',key:'E',label:'Hook'},{id:'bomb',key:'F',label:'Bomb'},{id:'blink',key:'Q',label:'Blink'}];
 
 /* ---------- state ---------- */
-const S={phase:'title',run:'normal',seed:1,day:0,code:'',picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,reroll:1,rrN:{},enh:{},ovl:{},offers:[],pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:200,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99,copies:{},mcop:{}};
+const S={phase:'title',run:'normal',seed:1,day:0,code:'',picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,reroll:1,rrN:{},enh:{},ovl:{},qd:{},offers:[],pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:200,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99,copies:{},mcop:{}};
 const L=id=>S.lv[id]?1:0;
 const stacks=(id,stat)=>(S.mods[id]||{})[stat]||0;
 const MF=Object.fromEntries(MODS.map(m=>[m.id,m.f]));
@@ -568,6 +582,7 @@ function payMul(id){
     k*=Math.pow(1.5,risk)*(L('tiny')?1.5:1)*(L('night')?1.5:1)*(L('daynight')||L('fog')||L('storm')?1.25:1)}
   else k*=(L('ice')?1.5:1)*(L('sticky')?1.25:1);
   if(byId[id].type==='rule'&&L('pact'))k*=1.5;
+  if(S.qd[id])k*=2; // taken through Quick Draft
   return k*(L('glass')?1.5:1)*(L('blind')?1.25:1)*(L('bank')?1.5:1)*(L('rent')?2:1)*(L('decay')?1.6:1)*(L('sudden')?3:1)*S.infl;
 }
 let R=R0;
@@ -587,16 +602,17 @@ const b36=n=>n.toString(36).padStart(2,'0');
 // Build codes. fc1: 4 chars per card. fc2: 6 chars per card (2 index + 4 payload), room for 8 modifiers and the Enhanced/Overloaded flags.
 // A card's index is its position in CARDS, so cards are only ever appended to the end of CARDS.
 const b36w=(n,w)=>n.toString(36).padStart(w,'0');
+const QD_FLAG=6561*5*4; // fc2 payloads never reach this (3^8 mods × 5 triggers × 4 flags), so it marks a Quick Draft ×2 card
 function encodeBuild(){return 'fc2-'+(S.seed>>>0).toString(36)+'-'+S.picks.map(id=>{const m=S.mods[id]||{};let v=0;for(let k=0;k<8;k++)v=v*3+(MODS[k]?m[MODS[k].id]||0:0); // 8 fixed modifier slots so new modifiers never shift old codes
   const fl=(S.enh[id]?1:0)|(S.ovl[id]?2:0);
-  return b36w(CARDS.findIndex(c=>c.id===id),2)+b36w(((v*5)+(S.trig[id]?TRIGS.findIndex(x=>x.id===S.trig[id])+1:0))*4+fl,4)}).join('')}
+  return b36w(CARDS.findIndex(c=>c.id===id),2)+b36w(((v*5)+(S.trig[id]?TRIGS.findIndex(x=>x.id===S.trig[id])+1:0))*4+fl+(S.qd[id]?QD_FLAG:0),4)}).join('')}
 function decodeBuild(code){const str=String(code).trim().toLowerCase();let m=/^#?fc1-([0-9a-z]{1,7})-((?:[0-9a-z]{4})+)$/.exec(str),w=4;
   if(!m){m=/^#?fc2-([0-9a-z]{1,7})-((?:[0-9a-z]{6})+)$/.exec(str);w=6}if(!m)return null;
   const cards=[];
   for(let i=0;i<m[2].length;i+=w){const c=CARDS[parseInt(m[2].substr(i,2),36)];let v=parseInt(m[2].substr(i+2,w-2),36);if(!c||isNaN(v)||c.hidden||cards.some(x=>x.id===c.id))return null;
-    let fl=0;if(w===6){fl=v%4;v=Math.floor(v/4)}
+    let fl=0,qd=false;if(w===6){if(v>=QD_FLAG){qd=true;v-=QD_FLAG}fl=v%4;v=Math.floor(v/4)}
     const t=v%5;v=Math.floor(v/5);const mods={};const slots=w===4?5:8;for(let k=slots-1;k>=0;k--){const s=v%3;v=Math.floor(v/3);if(s&&MODS[k])mods[MODS[k].id]=s}
-    cards.push({id:c.id,mods,trig:t&&FIRE[c.id]?TRIGS[t-1].id:null,enh:!!(fl&1),ovl:!!(fl&2)})}
+    cards.push({id:c.id,mods,trig:t&&FIRE[c.id]?TRIGS[t-1].id:null,enh:!!(fl&1),ovl:!!(fl&2),qd})}
   return {seed:parseInt(m[1],36),cards}}
 
 /* ---------- public leaderboard (Supabase REST) ----------
@@ -606,7 +622,15 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.8.0',notes:['Fix: you can hold at most 5 rerolls at a time. Earning rerolls (Enhanced cards, Snatch, every 10th pick, and cards that pay one out) was uncapped, so Wild Deck builds could re-draw forever until they found Countdown, Overclock and the best cards.','Balance: a new 1.8 board, because high scores from unlimited rerolls are not comparable.']},
+  {v:'1.10.0',notes:['Fix: you can hold at most 5 rerolls at a time. Earning rerolls (Enhanced cards, Snatch, every 10th pick, and cards that pay one out) was uncapped, so Wild Deck builds could re-draw forever until they found Countdown, Overclock and the best cards.','Balance: a new 1.10 board, because high scores from unlimited rerolls are not comparable.']},
+  {v:'1.9.1',notes:['Hot Plate zaps now look and sound like zaps: lightning arcs crackle across the plate for a split second, with a longer electric crack.','No scoring or balance changes.']},
+  {v:'1.9.0',notes:['Balance change: on Mezzanine, bullies now use the launch pads to follow you up, meteors can land on the upper plate, and if you stay up top for 8 s a Bouncer drops in to shove you off. Idling up there no longer piles up score.',
+    'Balance change: cards you take through Quick Draft pay ×2 for the rest of the run. They show ×2 in your build and on the game-over sheet.',
+    'Balance change: Wraparound is out of the draft, along with its synergies Lap Runner and Armored Car. Old build codes that include them still load and play as before.']},
+  {v:'1.8.1',notes:['Fix: with Double Draft, every hand of five now mixes two card types (three of the type in turn, two of the next), so rule cards no longer vanish for minutes at a time, especially with Headhunter.','Fix: with Double Draft, a card that clashes with your first pick (like Earthquake after Bowl) is no longer offered for the second pick.','Balance: Double Draft offers rules, prompts and modifiers more often, so Double Draft builds can score higher.']},
+  {v:'1.8.0',notes:['Easier, more precise steering. On the ground the ball slows down sooner when you let go (it still rolls a little), brakes hard when you push the other way, and turns sharply instead of drifting wide. Top speed is unchanged, and ice, slides, dashes and knockback still slide.','Drag steering has a small dead zone, a gentler curve for fine moves, and the stick follows your thumb so you can reverse instantly.','Tilt steering has a small 3 degree dead zone, reaches full speed at 24 degrees, and uses a curve that keeps small tilts slow for fine control. It is also smoothed so the ball does not jitter.','Balance: steering changes make dodging easier, so scores from this version are on a new board.']},
+  {v:'1.7.9',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
+  {v:'1.7.8',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
   {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
   {v:'1.7.5',notes:['Your build: hover, tab to or tap any card in your build at a pick to read the full card (type, rarity, description, modifiers) in a panel under the chips. It never covers the offered cards or reroll.','The panel also plays the card\'s preview clip, when it has one.','Pause screen: each card now shows its rarity and what its modifiers do. Hover, tab to or tap one to watch its preview.','No scoring or balance changes.']},
@@ -796,6 +820,16 @@ const PLATE_MATS=[plateTop,plateGrid,plateBowl];for(const m of PLATE_MATS){m.emi
 const plateGlow=v=>{for(const m of PLATE_MATS)m.emissiveIntensity=v};
 // Hot Plate warning: tint the plate itself red-orange (emissive alone washes out on the cream plate) and pulse faster as the zap nears
 const PLATE_HOT=new T.Color(0xff4a1a),plateHeat=k=>{const pulse=k>0?.55+.45*Math.sin(S.t*(8+k*22)):0;for(const m of PLATE_MATS){m.color.setRGB(1,1,1).lerp(PLATE_HOT,Math.min(1,k*1.15)*(.7+.3*pulse));m.emissiveIntensity=k*(.6+.6*pulse)}};
+// Hot Plate zap: 0.2 s of lightning arcs across the plate plus an electric-blue flash of the plate itself
+const PLATE_EM=new T.Color(0xff5a1e),ZAP_EM=new T.Color(0x7fd4ff),ZAP_LEN=.2,zapG=new T.Group(),zapMat=new T.MeshBasicMaterial({color:0x2fb8ff,transparent:true,side:T.DoubleSide,depthWrite:false});zapG.visible=false;world.add(zapG);
+function zapArcs(){for(const c of zapG.children)c.geometry.dispose();zapG.clear();const v=[];
+  for(let i=0;i<9;i++){const a=rand(0,6.283),r0=rand(0,.35)*R,a2=a+rand(-1.2,1.2),r1=rand(.6,.95)*R,x0=Math.cos(a)*r0,z0=Math.sin(a)*r0,x1=Math.cos(a2)*r1,z1=Math.sin(a2)*r1,n=10,
+      px=-(z1-z0),pz=x1-x0,pl=Math.hypot(px,pz)||1,pts=[];
+    for(let j=0;j<=n;j++){const t=j/n,jit=j&&j<n?rand(-.09,.09)*Math.hypot(x1-x0,z1-z0)*.5:0;pts.push([x0+(x1-x0)*t+px/pl*jit,z0+(z1-z0)*t+pz/pl*jit])}
+    for(let j=0;j<n;j++){const[ax,az]=pts[j],[bx,bz]=pts[j+1];if(!ARENA.on(ax,az)||!ARENA.on(bx,bz))continue;const w=.17*(1-j/n*.55),sx=-(bz-az),sz=bx-ax,sl=Math.hypot(sx,sz)||1,ox=sx/sl*w,oz=sz/sl*w,ya=ARENA.fy(ax,az)+.08,yb=ARENA.fy(bx,bz)+.08;
+      v.push(ax-ox,ya,az-oz, ax+ox,ya,az+oz, bx+ox,yb,bz+oz, ax-ox,ya,az-oz, bx+ox,yb,bz+oz, bx-ox,yb,bz-oz)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));zapG.add(new T.Mesh(g,zapMat))}
+const zapEnd=()=>{ev.zapT=0;zapG.visible=false;for(const m of PLATE_MATS){m.emissive.copy(PLATE_EM);m.emissiveIntensity=0}};
 const plate=new T.Group();world.add(plate);let pieceG,edgeBand,fenceG;
 
 /* ---------- arena ----------
@@ -955,7 +989,7 @@ GEO.ring.rotateX(-Math.PI/2); GEO.disc.rotateX(-Math.PI/2);
  h.bezierCurveTo(.2,.95,1,.8,1,.25);h.bezierCurveTo(1,-.25,.2,-.6,0,-.9);
  GEO.heart=new T.ExtrudeGeometry(h,{depth:.35,bevelEnabled:true,bevelThickness:.15,bevelSize:.12,bevelSegments:4,curveSegments:16});GEO.heart.center()}
 const MAT={chaser:mat(0xff3d77),eye:mat(0xffffff),pin:mat(0xfff8e8),pinHead:mat(0x3df0c2),orb:glow(0x3df0c2,.8),coin:glow(0xffd23f,.7),shot:glow(0xff3d77,1),heart:glow(0xff3d77,1),
-  bullet:glow(0xffd23f,1),mine:mat(0x17123a),crate:mat(0xc98b4a),beach:mat(0xff9140),iron:mat(0x241c55),rock:mat(0x30265f),boulder:mat(0x8a7a6a),bumper:mat(0xffd23f),bumperHot:glow(0xffffff,1),turret:mat(0x17123a),laser:glow(0xff3d77,1)};
+  bullet:glow(0xffd23f,1),mine:mat(0x17123a),crate:mat(0xc98b4a),iron:mat(0x241c55),rock:mat(0x30265f),boulder:mat(0x8a7a6a),bumper:mat(0xffd23f),bumperHot:glow(0xffffff,1),turret:mat(0x17123a),laser:glow(0xff3d77,1)};
 // Storm marker
 const boltMk=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:0xfff8e8,side:T.DoubleSide}));boltMk.visible=false;world.add(boltMk);
 
@@ -1024,8 +1058,12 @@ function spawnCoin(){const s=mv('gold','size'),m=new T.Mesh(GEO.cyl,MAT.coin);m.
 function spawnHeart(life=9){const m=new T.Mesh(GEO.heart,MAT.heart);m.scale.setScalar(.5);const[x,z]=spot(.7,2);m.position.set(x,.75,z);world.add(m);orbs.push({mesh:m,p:m.position,s:1.3,id:'heart',pts:0,life});burst(m.position,0xff3d77,6)}
 function spawnRunner(){const g=new T.Group(),b=new T.Mesh(GEO.cyl,MAT.coin);b.scale.set(.4,1,.4);g.add(b);const hd=new T.Mesh(GEO.sphere,MAT.coin);hd.scale.setScalar(.36);hd.position.y=.78;g.add(hd);
   const d=mkBody('runner',g,.55,.8);const[x,z]=spot(.7,5);d.p.set(x,rand(4,6),z);return d}
-function spawnBall(){const m=new T.Mesh(GEO.sphere,MAT.beach);m.scale.setScalar(.7);const st=new T.Mesh(GEO.sphere,MAT.pin);st.scale.set(1.02,.3,1.02);m.add(st);
-  const b=mkBody('ball',m,.7,.25);b.gs=L('zerog')?.2:.4;const[x,z]=spot(.5,1);b.p.set(x,9,z);return b}
+const BALLOON_COLS=[0xff3d77,0x3df0c2,0xffd23f,0x7a68ff,0xff9140];
+function spawnBall(){const g=new T.Group(),c=BALLOON_COLS[Math.floor(Math.random()*BALLOON_COLS.length)];
+  const skin=new T.MeshPhongMaterial({color:c,shininess:90,specular:0x888888}),bod=new T.Mesh(GEO.sphere,skin);bod.scale.set(.7,.82,.7);bod.position.y=.08;g.add(bod);
+  const knot=new T.Mesh(GEO.cone,skin);knot.scale.set(.2,.16,.2);knot.position.y=-.78;g.add(knot);
+  const str=new T.Mesh(GEO.cyl,MAT.pin);str.scale.set(.015,.7,.015);str.position.y=-1.18;g.add(str);
+  const b=mkBody('ball',g,.7,.25);b.gs=L('zerog')?.05:.12;const[x,z]=spot(.5,1);b.p.set(x,9,z);return b}
 function spawnCrate(){const m=new T.Mesh(GEO.box,MAT.crate);m.scale.setScalar(.9);m.rotation.y=rand(0,3);const b=mkBody('crate',m,.55,.6);const[x,z]=spot(.8,2);b.p.set(x,rand(4,7),z);return b}
 function spawnBoss(){const g=new T.Group(),b=new T.Mesh(GEO.box,MAT.iron);g.add(b);
   for(const s of[-1,1]){const e=new T.Mesh(GEO.box,MAT.shot);e.scale.set(.2,.12,.1);e.position.set(.22*s,.18,.51);g.add(e)}
@@ -1081,7 +1119,7 @@ function resetRunState(){
   Object.assign(timers,{dummy:0,orb:0,blast:0,airAcc:0,hillAcc:0,runner:0,med:10,ball:1,crate:0,pick:PICK_EVERY});
   fireQ.length=0;for(const k in trigCount){delete trigCount[k];delete trigLast[k]}
   pcell.fill(0);pdirty=true;paintMesh.visible=false;hill.mesh.visible=false;flag.mesh.visible=false;flag.on=false;
-  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateHeat(0);
+  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateHeat(0);zapEnd();
   Object.assign(ev,{flipPending:false,flipT:0,stampT:-1,shrinkCycle:0,shrinkStart:0,gustT:0,mirrorT:0,lavaT:0,pinT:-9,pinStreak:0,bossT:3,bossI:0});
   S.lastFall=-1;S.lastScore=-9;S.streak=0;lapMk.visible=false;bankMk.visible=false;
   crumb.fill(0);pitList=[];tw.t=0;tw.mesh.visible=false;water.visible=false;floodPads=[];buildPads();boltMk.visible=false;ARENA.rot=0;plate.rotation.y=0;
@@ -1130,7 +1168,7 @@ function draftProgress(){
 function spawnPickup(){
   const kind=nextKind();
   if(L('quick')&&kind!=='cut'){S.mode='draft';S.pickLeft=1;S.offers=pickOffers().slice(0,3);if(!S.offers.length)return;
-    S.offers.forEach((o,i)=>{let x,z;for(let k=0;k<20;k++){[x,z]=spot(.7,4);if(pks.every(q=>Math.hypot(q.p.x-x,q.p.z-z)>4))break}makePk(o.type,x,z,i,L('blind')?null:offerName(o))});}
+    S.offers.forEach((o,i)=>{let x,z;for(let k=0;k<20;k++){[x,z]=spot(.7,4);if(pks.every(q=>Math.hypot(q.p.x-x,q.p.z-z)>4))break}makePk(o.type,x,z,i,L('blind')?null:offerName(o)+(o.card&&o.card.earn?' ×2':''))});}
   else{const[x,z]=L('skyfall')?(()=>{let px=player.p.x+rand(-3,3),pz=player.p.z+rand(-3,3);if(!ARENA.on(px,pz,1))[px,pz]=ARENA.nearest(px,pz,1);return[px,pz]})():spot(.7,4);
     const o=makePk(kind,x,z,-1,null);if(L('skyfall')){o.fall=1.6;o.ring.scale.setScalar(2.4)}}
   const c=PK_COL[kind];ringFx(pks[0].p.x,pks[0].p.z,2,c);snd(880,.12,'triangle',.06,440);snd(1320,.12,'triangle',.05,0,.1);
@@ -1150,7 +1188,7 @@ function updatePickup(dt){
     if(!ARENA.on(o.p.x,o.p.z,1)){const[nx2,nz2]=ARENA.nearest(o.p.x,o.p.z,1);o.p.x=nx2;o.p.z=nz2}
     if(Math.hypot(player.p.x-o.p.x,player.p.z-o.p.z)<player.r+.8&&player.p.y-ARENA.fy(o.p.x,o.p.z)<3.5&&player.p.y>-4){
       const idx=o.idx,col=PK_COL[o.kind];removePickups();burst(player.p,col,12);hitStop(.06);
-      if(idx>=0){if(L('snatch')&&player.dashT>0){gainReroll();floater('Snatched · +1 reroll',player.p.clone(),false,true)}S.phase='pick';choose(idx)}else showPick();
+      if(idx>=0){if(L('snatch')&&player.dashT>0){gainReroll();floater('Snatched · +1 reroll',player.p.clone(),false,true)}S.phase='pick';choose(idx,true)}else showPick();
       return}}
 }
 function pickupVisuals(rdt){const now=performance.now();
@@ -1213,7 +1251,12 @@ function mezUpdate(dt,g){
     for(const b of bodies){if(b.dead||!b.g||b.p.y>2.2||b.kind==='boulder'||b.kind==='boss'||Math.hypot(b.p.x-px,b.p.z-pz)>pr)continue;
       const T2=1.3;b.v.set((pd.dx*R-b.p.x)/T2,(MEZ_H+b.r-b.p.y+.5*g*(b.gs||1)*T2*T2)/T2,(pd.dz*R-b.p.z)/T2);b.g=false;pd.cd=1.2;
       ringFx(px,pz,1.6,0x3df0c2);snd(500,.25,'sine',.07,700);if(b===player)add(15,'mezzanine',player.p.clone())}}
-  if(player.g&&player.p.y>MEZ_H-.3&&ARENA.onUpper(player.p.x,player.p.z)){timers.up=(timers.up||0)+dt;if(timers.up>=.5){timers.up=0;add(PAY.mezzanine,'mezzanine',null)}}}
+  if(player.g&&player.p.y>MEZ_H-.3&&ARENA.onUpper(player.p.x,player.p.z)){timers.up=(timers.up||0)+dt;if(timers.up>=.5){timers.up=0;add(PAY.mezzanine,'mezzanine',null)}}
+  // Bouncer: stay up top for 8 s and a bully drops onto the upper plate to shove you off. It leaves once you are back downstairs.
+  const up=playerUp(),bn=bodies.find(b=>b.bouncer&&!b.dead);timers.upStay=up?(timers.upStay||0)+dt:0;
+  if(up&&!bn&&timers.upStay>=8){timers.upStay=0;const c=spawnChaser(),a=rand(0,6.283),r=ARENA.UR()*.6;c.bouncer=true;c.p.set(Math.cos(a)*r,MEZ_H+5,Math.sin(a)*r);banner('Bouncer!');snd(98,.14,'square',.07)}
+  if(bn&&!up&&bn.g&&bn.p.y<2.2){bn.dead=true;world.remove(bn.mesh);burst(bn.p,0xffffff,8)}}
+const playerUp=()=>!!S.lv.mezzanine&&player.p.y>MEZ_H-.6&&ARENA.onUpper(player.p.x,player.p.z);
 /* ---------- fx ---------- */
 let shake=0;
 function ringFx(x,z,rad,color=0xffffff){const m=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color,transparent:true,side:T.DoubleSide}));
@@ -1332,7 +1375,7 @@ function loseHeart(){
   if(L('countdown')){S.clock-=8;floater('-8 s',player.p.clone(),true)}else S.hearts--;
   if(L('bank')&&S.unbanked>0){floater('Dropped '+fmt(S.unbanked),player.p.clone(),true);S.unbanked=0}
 }
-function hurt(dx,dz){if(player.inv>0||S.phase!=='play')return;loseHeart();player.inv=1.3;shake=.6;hitStop(.09,.4);flash();emit('hit');snd(140,.25,'sawtooth',.08,-90);
+function hurt(dx,dz){if(player.inv>0||S.phase!=='play')return;loseHeart();player.inv=1.3;player.knockT=.3;shake=.6;hitStop(.09,.4);flash();emit('hit');snd(140,.25,'sawtooth',.08,-90);
   const d=Math.hypot(dx,dz)||1;player.v.x+=dx/d*7;player.v.z+=dz/d*7;player.v.y+=4;burst(player.p,0xff3d77,10);
   if(S.hearts<=0||S.clock<=0&&L('countdown'))gameOver()}
 function fell(b){
@@ -1346,7 +1389,7 @@ function fell(b){
   if(b.kind==='boulder'||b.kind==='ball'||b.kind==='crate')return;
   emit('ko');burst(tmp,0xffffff,8);hitStop(.035);
   if(b.kind==='runner')return;
-  if(b.kind==='chaser'){add(PAY.chasers,'chasers',tmp.clone(),L('matador')&&ARENA.band(player.p.x,player.p.z)?3:1);snd(520,.12,'square',.05,300)}
+  if(b.kind==='chaser'&&(L('chasers')||!b.bouncer)){add(PAY.chasers,'chasers',tmp.clone(),L('matador')&&ARENA.band(player.p.x,player.p.z)?3:1);snd(520,.12,'square',.05,300)}
   if(b.kind==='dummy'){let k=1;if(L('strike')){k=ev.pinStreak=S.t-ev.pinT<2?Math.min(4,ev.pinStreak+1):1;ev.pinT=S.t;if(k>1)banner(k>2?'Strike!':'Spare!')}
     add(PAY.sumo,'sumo',tmp.clone(),k);snd(660,.12,'triangle',.07,300)}
   if(L('boom'))shockwave(rx*.9,rz*.9,4*mv('boom','size'),10*mv('boom','force'),false,stacks('boom','force')>0);
@@ -1365,15 +1408,25 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 const coarse=matchMedia('(pointer:coarse)').matches;
 if(coarse)document.querySelector('#title .keys').innerHTML='Drag to roll · tap to jump';
-// Opt-in tilt steering. iOS asks for permission, so it starts from a tap. Neutral is a phone held at about 45 degrees.
-const tilt={on:false,x:0,y:0};
-try{tilt.want=localStorage.getItem('fc-tilt')==='1'}catch(_){}
-function tiltLabel(){const t='TILT: '+(tilt.on?'ON':'OFF');$('tiltbtn').textContent=t;$('tiltbtn2').textContent=t}
-function tiltHandler(e){if(e.gamma==null||e.beta==null)return;tilt.x=clamp(e.gamma/22,-1,1);tilt.y=clamp(-(e.beta-45)/22,-1,1);if(Math.abs(tilt.x)<.12)tilt.x=0;if(Math.abs(tilt.y)<.12)tilt.y=0}
+// Opt-in tilt steering. iOS asks for permission, so it starts from a tap. Neutral is a phone held at about 45 degrees,
+// or whatever angle the player recentred on. Gravity is turned into the screen's own frame, so it steers the same way in portrait and landscape.
+const tilt={on:false,x:0,y:0,roll:0,pitch:45,r0:0,p0:45};
+try{tilt.want=localStorage.getItem('fc-tilt')==='1';const z=JSON.parse(localStorage.getItem('fc-tilt0')||'null');if(z&&isFinite(z.r)&&isFinite(z.p)){tilt.r0=z.r;tilt.p0=z.p}}catch(_){}
+function tiltLabel(){const t='TILT: '+(tilt.on?'ON':'OFF');$('tiltbtn').textContent=t;$('tiltbtn2').textContent=t;$('recenter').hidden=$('recenter2').hidden=!tilt.on}
+function screenAngle(){const a=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:typeof window.orientation==='number'?window.orientation:0;return(a%360+360)%360}
+function tiltAxes(){tilt.x=clamp((tilt.roll-tilt.r0)/30,-1,1);tilt.y=clamp(-(tilt.pitch-tilt.p0)/30,-1,1)} // Raw tilt; player control applies the radial dead zone and response curve.
+function tiltHandler(e){if(e.gamma==null||e.beta==null)return;const D=Math.PI/180,b=e.beta*D,g=e.gamma*D,a=screenAngle()*D;
+  // gravity in the device frame, then rotated into the screen frame (x right, y up, z out of the glass)
+  const gx=Math.cos(b)*Math.sin(g),gy=-Math.sin(b),gz=-Math.cos(b)*Math.cos(g);
+  const sx=gx*Math.cos(a)-gy*Math.sin(a),sy=gx*Math.sin(a)+gy*Math.cos(a);
+  tilt.roll=Math.atan2(sx,Math.max(.05,-gz))/D;tilt.pitch=Math.atan2(-sy,-gz)/D;tiltAxes()}
+function recenterTilt(){tilt.r0=tilt.roll;tilt.p0=tilt.pitch;tiltAxes();try{localStorage.setItem('fc-tilt0',JSON.stringify({r:tilt.r0,p:tilt.p0}))}catch(_){}
+  if(S.phase==='play')banner('Tilt centred')}
 async function setTilt(on){
   if(on){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')on=false}catch(_){on=false}}
   if(on&&!tilt.listen){addEventListener('deviceorientation',tiltHandler);tilt.listen=true}
   tilt.on=tilt.want=on;if(!on)tilt.x=tilt.y=0;tiltLabel();try{localStorage.setItem('fc-tilt',on?'1':'0')}catch(_){}}
+$('recenter').onclick=$('recenter2').onclick=recenterTilt;
 if(coarse&&'DeviceOrientationEvent' in window){$('tiltbtn').hidden=false;$('tiltbtn2').hidden=false;$('tiltbtn').onclick=$('tiltbtn2').onclick=()=>setTilt(!tilt.on);tiltLabel();
   if(tilt.want&&typeof DeviceOrientationEvent.requestPermission!=='function')setTilt(true)}
 canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(e.pointerType==='mouse'&&e.button!==0)return; // right/middle click never steers (#38)
@@ -1381,8 +1434,12 @@ canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(e.pointe
   stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t0=performance.now();stick.maxd=0;
   const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.hidden=false;sb.style.left=(e.clientX-r.left)+'px';sb.style.top=(e.clientY-r.top)+'px';
   $('touch').hidden=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
-canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/50,dy=(e.clientY-stick.oy)/50;const d=Math.hypot(dx,dy);
-  stick.maxd=Math.max(stick.maxd||0,d);if(d>1){dx/=d;dy/=d}stick.x=dx;stick.y=-dy;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
+// Drag stick: 60px to full speed, a 6px dead zone, a gentle curve for fine moves, and the base follows your thumb past the edge so reversing is instant.
+const STICK_R=60,STICK_DZ=.1;
+canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/STICK_R,dy=(e.clientY-stick.oy)/STICK_R;let d=Math.hypot(dx,dy);
+  stick.maxd=Math.max(stick.maxd||0,d*1.2);
+  if(d>1){stick.ox+=(dx-dx/d)*STICK_R;stick.oy+=(dy-dy/d)*STICK_R;dx/=d;dy/=d;d=1;const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.style.left=(stick.ox-r.left)+'px';sb.style.top=(stick.oy-r.top)+'px'}
+  const m=d<STICK_DZ?0:Math.pow((d-STICK_DZ)/(1-STICK_DZ),1.5)/d;stick.x=dx*m;stick.y=-dy*m;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
 const endStick=e=>{ // a quick tap or click anywhere jumps, on every device
   if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
   stick.id=null;stick.x=stick.y=0;$('stickbase').hidden=true;$('stickknob').style.transform=''};
@@ -1421,9 +1478,9 @@ const FIRE={
  pits(){const n=Math.round(2*mv('pits','count')),r=1.3*mv('pits','size');for(let i=0;i<n;i++){let x=player.p.x+(i?rand(-4,4):0),z=player.p.z+(i?rand(-4,4):0);
    pitList.push({x,z,r,warn:1.1,open:3.2,hit:false});}holesDirty=true;snd(500,.3,'square',.04,-300)},
  chasers(){const n=Math.round(2*mv('chasers','count')),cap=10*mv('chasers','count');for(let i=0;i<n&&bodies.filter(b=>b.kind==='chaser').length<cap;i++)spawnChaser();snd(98,.14,'square',.07);snd(82,.22,'square',.07,0,.16)},
- meteors(){let x=player.p.x+rand(-3.5,3.5),z=player.p.z+rand(-3.5,3.5);if(!ARENA.on(x,z,.5))[x,z]=ARENA.nearest(x,z,.5);
-   const rad=2.6*mv('meteors','size'),ring=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:0xff3d77,side:T.DoubleSide}));ring.position.set(x,.06,z);world.add(ring);
-   const rock=new T.Mesh(GEO.rock,gm('meteors',MAT.rock));rock.scale.setScalar(rad*.38);rock.castShadow=true;world.add(rock);meteors.push({ring,rock,x,z,t:0,rad});snd(1500,1.25/mv('meteors','speed'),'sine',.025,-1250)},
+ meteors(){let x=player.p.x+rand(-3.5,3.5),z=player.p.z+rand(-3.5,3.5);if(!ARENA.on(x,z,.5))[x,z]=ARENA.nearest(x,z,.5);const top=playerUp()&&ARENA.onUpper(x,z)?MEZ_H:0;
+   const rad=2.6*mv('meteors','size'),ring=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:0xff3d77,side:T.DoubleSide}));ring.position.set(x,top+.06,z);world.add(ring);
+   const rock=new T.Mesh(GEO.rock,gm('meteors',MAT.rock));rock.scale.setScalar(rad*.38);rock.castShadow=true;world.add(rock);meteors.push({ring,rock,x,z,t:0,rad,top});snd(1500,1.25/mv('meteors','speed'),'sine',.025,-1250)},
  flip(){banner('Hic!');snd(220,.16,'sine',.12,480);snd(520,.14,'sine',.1,-280,.17);shake=.5;const f=mv('flip','force');
    for(const b of bodies)if(b.g||b.p.y<b.r+.3){b.v.y=(9+rand(0,3))*f;b.v.x+=rand(-2,2);b.v.z+=rand(-2,2);b.g=false}
    ev.flipPending=true;ev.flipT=S.t},
@@ -1537,13 +1594,20 @@ function update(dt){
   // --- player control
   fwd.copy(camFwd);right.set(-fwd.z,0,fwd.x);
   let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x, iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+stick.y;
-  if(tilt.on){ix+=tilt.x;iy+=tilt.y}
+  if(tilt.on){ // tilt: 3° dead zone, full speed at 24°, a curve that keeps small tilts slow, and a little smoothing against jitter
+    const tx=tilt.x,ty=tilt.y,tl=Math.hypot(tx,ty),TDZ=.1,TFULL=.8,tm=tl<TDZ?0:Math.pow(Math.min(1,(tl-TDZ)/(TFULL-TDZ)),1.6)/tl,ks=1-Math.exp(-dt/.07);
+    tilt.sx=(tilt.sx||0)+(tx*tm-(tilt.sx||0))*ks;tilt.sy=(tilt.sy||0)+(ty*tm-(tilt.sy||0))*ks;ix+=tilt.sx;iy+=tilt.sy}
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il}
   if(ev.mirrorT>0){ix=-ix;iy=-iy}
   const mx=fwd.x*iy+right.x*ix, mz=fwd.z*iy+right.z*ix;
   if(il>.1)player.face.set(mx,0,mz).normalize();
   const acc=player.g?(ice?13:L('sticky')?26:46):21; // tighter steering than 1.1: snappier ground accel, more air control
   player.v.x+=mx*acc*dt;player.v.z+=mz*acc*dt;
+  // Braking and sharp turns (1.7.8): on the ground, extra grip kills drift the stick isn't asking for. Top speed is unchanged.
+  if(player.g&&!ice&&!player.slide&&player.dashT<=0&&!(player.knockT>0)){const kb=Math.exp(-9*dt),kr=Math.exp(-2.5*dt),vx=player.v.x,vz=player.v.z;
+    if(il<.1){player.v.x*=kr;player.v.z*=kr} // let go: a gentle brake, the ball still rolls on a little
+    else{const ml=Math.hypot(mx,mz),ux=mx/ml,uz=mz/ml,along=vx*ux+vz*uz,px=vx-along*ux,pz=vz-along*uz,a2=along<0?along*kb:along; // sideways drift and reversing brake
+      player.v.x=ux*a2+px*kb;player.v.z=uz*a2+pz*kb}}
   if(L('glider')&&!player.g&&(keys.Space||jumpHeld)&&player.v.y<-2.5)player.v.y=-2.5;
   player.coyote=player.g?.12:player.coyote-dt;if(player.g)player.airJ=L('djump')?Math.round(mv('djump','count'))+(L('triple')?1:0):0;
   if(jumpQ){
@@ -1557,7 +1621,7 @@ function update(dt){
   if(actQ.grapple&&L('grapple')&&cds.grapple<=0)doGrapple();
   if(actQ.bomb&&L('bomb')&&cds.bomb<=0)doBomb();
   if(actQ.blink&&L('blink')&&cds.blink<=0)doBlink();
-  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;player.ghost=Math.max(0,player.ghost-dt);
+  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;player.knockT=(player.knockT||0)-dt;player.ghost=Math.max(0,player.ghost-dt);
 
   // --- rule spawns
   if(L('sumo')){const cap=Math.round(5*mv('sumo','count'));timers.dummy-=dt;
@@ -1579,8 +1643,11 @@ function update(dt){
     if(Math.random()<.5){tmp.set(rand(-R,R)*ARENA.ext,rand(.3,2),rand(-R,R)*ARENA.ext);const n0=parts.length;burst(tmp,0xffffff,1);if(parts.length>n0)parts[parts.length-1].v.set(ev.gx*14,1,ev.gz*14)}
     if(ev.gustT<=0&&S.lastFall<ev.gustStart)add(PAY.gust,'gust',player.p.clone())}
   if(ev.mirrorT>0){ev.mirrorT-=dt;if(ev.mirrorT<=0){canvas.style.filter='';if(S.lastFall<ev.mirrorStart)add(PAY.mirror,'mirror',player.p.clone())}}
+  if(ev.zapT>0){ev.zapT-=dt;const k=Math.max(0,ev.zapT/ZAP_LEN);ev.zapF+=dt;if(ev.zapF>.07&&k>0){ev.zapF=0;zapArcs()} // re-strike the arcs so they flicker
+    zapMat.opacity=k;for(const m of PLATE_MATS)m.emissiveIntensity=.8*k;if(ev.zapT<=0)zapEnd()}
   if(ev.lavaT>0){ev.lavaT-=dt;plateHeat(1-Math.max(0,ev.lavaT)/1.4);
-    if(ev.lavaT<=0){plateHeat(0);shake=.4;snd(90,.25,'square',.1,-40);nz(.3,.22,'highpass',2500);
+    if(ev.lavaT<=0){plateHeat(0);shake=.4;ev.zapT=ZAP_LEN;ev.zapF=0;zapArcs();zapG.visible=true;for(const m of PLATE_MATS)m.emissive.copy(ZAP_EM);
+      snd(90,.8,'sawtooth',.1,-50);snd(55,.7,'square',.05,-15);nz(.12,.3,'highpass',3000);for(let i=1;i<4;i++)nz(.09,.16-i*.03,'bandpass',rand(1800,3800),0,i*.17);
       // only the plate itself zaps: islands, flood pads, the mezzanine and being off the edge are safe; height is measured from the plate's real surface (Bowl/Dome)
       const onPlate=b=>{if(!ARENA.on(b.p.x,b.p.z,-b.r*.35))return false;const f=ARENA.sh.fy,py=f?f(Math.min(1,Math.hypot(b.p.x,b.p.z)/R)):0;return b.p.y-py<b.r+.25};
       const safe=!onPlate(player);for(const b of bodies)if(b!==player&&onPlate(b))b.v.y=7;
@@ -1595,7 +1662,9 @@ function update(dt){
   // --- AI
   const cs=mv('chasers','speed');
   for(const b of bodies){
-    if(b.kind==='chaser'){const dx=player.p.x-b.p.x,dz=player.p.z-b.p.z,d=Math.hypot(dx,dz)||1,a=((b.g?(ice?9:24):6)+3*(ramp-1))*cs;
+    if(b.kind==='chaser'){let tx2=player.p.x,tz2=player.p.z;
+      if(playerUp()&&b.p.y<2.2&&lvPads.length){let bd=1e9;for(const pd of lvPads){const q=Math.hypot(pd.fx*R-b.p.x,pd.fz*R-b.p.z);if(q<bd){bd=q;tx2=pd.fx*R;tz2=pd.fz*R}}} // Mezzanine: head for a launch pad
+      const dx=tx2-b.p.x,dz=tz2-b.p.z,d=Math.hypot(dx,dz)||1,a=((b.g?(ice?9:24):6)+3*(ramp-1))*cs;
       b.v.x+=dx/d*a*dt;b.v.z+=dz/d*a*dt;b.mesh.rotation.y=Math.atan2(dx,dz);b.mesh.scale.y=b.sz*(1+.12*Math.sin((S.t+b.t)*11))}
     else if(b.kind==='dummy'){b.t+=dt;if(b.t>2){b.t=0;b.dir=rand(0,6.28)}
       let ax=Math.cos(b.dir),az=Math.sin(b.dir);if(ARENA.sd(b.p.x,b.p.z)<.3*ARENA.depth)[ax,az]=ARENA.inward(b.p.x,b.p.z);
@@ -1613,6 +1682,9 @@ function update(dt){
     else if(b.kind==='boulder'){b.life-=dt;if(b.life<=0&&!b.dead){b.dead=true;world.remove(b.mesh);burst(b.p,0x8a7a6a,8)}b.v.x+=(b.dx-b.v.x)*Math.min(1,3*dt);b.v.z+=(b.dz-b.v.z)*Math.min(1,3*dt);b.mesh.rotation.x+=dt*5;b.mesh.rotation.z+=dt*3}
   }
 
+  // balloons: heavy air drag (slow fall, soft rise) and a gentle drift
+  for(const b of bodies)if(b.kind==='ball'&&!b.g){const k=Math.exp(-.6*dt),kh=Math.exp(-1.1*dt);b.v.y*=k;b.v.x=b.v.x*kh+Math.sin(S.t*1.3+b.t)*.6*dt;b.v.z=b.v.z*kh+Math.cos(S.t*1.1+b.t)*.6*dt}
+
   // --- integrate
   for(const b of bodies){
     b.cd-=dt; b.v.y-=g*(b.gs||1)*dt; b.v.x+=tx*dt; b.v.z+=tz*dt;
@@ -1624,7 +1696,7 @@ function update(dt){
       if(ARENA.sh.fy){const e=.3,sx=(ARENA.fy(b.p.x+e,b.p.z)-ARENA.fy(b.p.x-e,b.p.z))/(2*e),sz=(ARENA.fy(b.p.x,b.p.z+e)-ARENA.fy(b.p.x,b.p.z-e))/(2*e);b.v.x-=sx*g*.55*dt;b.v.z-=sz*g*.55*dt}
       if(b===player&&player.slam){player.slam=false;shockwave(b.p.x,b.p.z,5*mv('slam','size')*(L('aftershock')?1.5:1),15*mv('slam','force'),true,stacks('slam','force')>0);snd(70,.3,'sine',.14,-30);b.v.y=0;player.q=.5;hitStop(.05);
         if(L('surfer')){const sr=5*mv('slam','size');for(const o of bodies)if(o.kind==='boulder'&&!o.dead&&Math.hypot(o.p.x-b.p.x,o.p.z-b.p.z)<sr){o.dead=true;world.remove(o.mesh);burst(o.p,0x8a7a6a,10);add(PAY.stampede*.5,'stampede',o.p.clone())}}}
-      else if(bouncy&&impact>3){b.v.y=impact*.72}else b.v.y=0;
+      else if(bouncy&&impact>3){b.v.y=impact*.72}else if(b.kind==='ball'&&impact>2){b.v.y=impact*.25;b.v.x*=.6;b.v.z*=.6}else if(b.kind==='ball'){b.v.y=0;b.v.x*=.5;b.v.z*=.5}else b.v.y=0;
       b.g=true;
       {const rm=ARENA.rampAt(b.p.x,b.p.z);b.slide=!!rm&&fl>.3;if(b.slide){b.v.x+=rm.c*16*dt;b.v.z+=rm.s*16*dt}} // slides carry you down
       if(impact>6){if(b===player){player.q=Math.max(player.q,Math.min(.45,impact*.03));burst(b.p,0xf3ecdc,4)}
@@ -1647,7 +1719,7 @@ function update(dt){
       if(d2>=min*min||d2<1e-6)continue;
       if(a===player&&b.kind==='runner'){b.dead=true;world.remove(b.mesh);add(PAY.tag,'tag',b.p.clone(),L('mirrormatch')&&ev.mirrorT>0?3:1);burst(b.p,0xffd23f,10);hitStop(.04);snd(1040,.15,'square',.05,500);continue}
       if(a===player&&b.kind==='crate'&&(player.dashT>0||player.slam||Math.hypot(a.v.x-b.v.x,a.v.y-b.v.y,a.v.z-b.v.z)>6.5)){smash(b);continue}
-      if(a===player&&b.kind==='ball'){if(b.p.y>b.r+.35&&b.cd<=0){b.cd=.45;add(PAY.juggle,'juggle',b.p.clone(),L('zerog')?2:1);snd(700,.08,'triangle',.06,300)}b.v.y=Math.max(b.v.y,0)+9}
+      if(a===player&&b.kind==='ball'){if(b.p.y>b.r+.35&&b.cd<=0){b.cd=.45;add(PAY.juggle,'juggle',b.p.clone(),L('zerog')?2:1);snd(700,.08,'triangle',.06,300)}b.v.y=Math.max(b.v.y,0)*.3+6.5;b.q=.3}
       if(a===player&&b.kind==='boss'&&player.dashT<=0){a.v.x-=nx_(dx,d2)*7;a.v.z-=nx_(dz,d2)*7;a.v.y+=3}
       const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d;
       const ma=a===player&&player.dashT>0?a.m*6*mv('dash','force'):a.m, ia=1/ma, ib=1/b.m, ov=(min-d)/(ia+ib);
@@ -1688,9 +1760,9 @@ function update(dt){
 
   // --- meteors
   const fall=1.25/mv('meteors','speed');
-  for(const m of meteors){m.t+=dt;const k=m.t/fall;m.rock.position.set(m.x,34*(1-k)+.5,m.z);m.rock.rotation.x+=dt*4;m.ring.scale.setScalar(m.rad*(1.2-.2*Math.min(1,k)));
-    if(k>=1){world.remove(m.ring);world.remove(m.rock);m.dead=true;tmp.set(m.x,.6,m.z);burst(tmp,0xff9140,12);snd(60,.35,'sawtooth',.12,-20);nz(.45,.25,'lowpass',900,120);
-      const pd=Math.hypot(player.p.x-m.x,player.p.z-m.z),hit=pd<m.rad&&player.p.y<3;
+  for(const m of meteors){m.t+=dt;const k=m.t/fall;m.rock.position.set(m.x,34*(1-k)+.5+(m.top||0)*k,m.z);m.rock.rotation.x+=dt*4;m.ring.scale.setScalar(m.rad*(1.2-.2*Math.min(1,k)));
+    if(k>=1){world.remove(m.ring);world.remove(m.rock);m.dead=true;tmp.set(m.x,.6+(m.top||0),m.z);burst(tmp,0xff9140,12);snd(60,.35,'sawtooth',.12,-20);nz(.45,.25,'lowpass',900,120);
+      const pd=Math.hypot(player.p.x-m.x,player.p.z-m.z),hit=pd<m.rad&&player.p.y-(m.top||0)<3&&player.p.y-(m.top||0)>-1;
       hitStop(.03);if(hit)hurt(player.p.x-m.x,player.p.z-m.z);else add(PAY.meteors,'meteors',tmp.clone());
       shockwave(m.x,m.z,m.rad*1.3,10,false)}}
   meteors=meteors.filter(m=>!m.dead);
@@ -1802,6 +1874,7 @@ function update(dt){
 function visuals(dt,rdt){
   const tb=stacks('chasers','speed'),ts=stacks('stampede','speed');
   for(const b of bodies){b.mesh.position.copy(b.p);
+    if(b.kind==='ball'){b.q=Math.max(0,(b.q||0)-rdt*1.5);const sq=Math.sin((b.q||0)*20)*b.q;b.mesh.scale.set(1+sq,1-sq,1+sq);b.mesh.rotation.z=Math.sin(S.t*1.7+b.t)*.12;b.mesh.rotation.x=Math.cos(S.t*1.3+b.t)*.1}
     if(dt&&((tb&&b.kind==='chaser')||(ts&&b.kind==='boulder'))&&Math.random()<.5)ghost(b.p,b.r*.8,0xff9140)}
   player.q+=(0-player.q)*(1-Math.exp(-13*rdt));const q=player.q,pr=player.r;
   player.mesh.scale.set(pr*(1+q*.5),pr*(1-q),pr*(1+q*.5));player.mesh.position.y=player.p.y-pr*q;
@@ -1874,7 +1947,7 @@ function pause(){if(S.phase!=='play')return;S.phase='pause';
   $('pausekeys').innerHTML=coarse?'Drag to roll · tap to jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.label.toUpperCase()}</kbd> ${v.label.toLowerCase()}`).join(''):'<kbd>WASD</kbd> roll · <kbd>Space</kbd> jump'+(L('slam')||L('djump')?', again in the air':'')+VERBS.filter(v=>L(v.id)).map(v=>` · <kbd>${v.key}</kbd> ${v.label.toLowerCase()}`).join('')+' · <kbd>Esc</kbd> resume';
   $('pauselist').innerHTML=S.picks.map(id=>buildCardHTML(id).replace('<div class="pc"',`<div class="pc" tabindex="0" role="button" data-id="${id}"`)).join('');
   pausePin=null;showPauseTip(null);
-  const syns=CARDS.filter(c=>c.syn),found=syns.filter(c=>save.syn.includes(c.id)),half=syns.filter(c=>!save.syn.includes(c.id)&&c.syn.filter(L).length===1&&!excluded(c));
+  const syns=CARDS.filter(c=>c.syn&&!c.retired),found=syns.filter(c=>save.syn.includes(c.id)),half=syns.filter(c=>!save.syn.includes(c.id)&&c.syn.filter(L).length===1&&!excluded(c));
   const hint=half.length?half[Math.floor(Math.random()*half.length)]:null;
   $('recipe').textContent='Synergies found: '+found.length+' of '+syns.length+(hint?' · Hint: '+byId[hint.syn.find(L)].name+' combines with something':'');
   $('pause').hidden=false}
@@ -1885,10 +1958,11 @@ function buildCardHTML(id){const c=byId[id],m=modNames(id),TT=c.syn?['Synergy','
     return `<li><b>${x.name}${n>1?' ×'+n:''}</b>: ${x.id==='score'?'pays double'+(n>1?' per copy':''):x.id==='lucky'?'payouts have a 25% chance to pay triple':(c.mods&&c.mods[x.id])||'stronger'}</li>`});
   if(S.trig[id]){const t=trigById[S.trig[id]];fx.push(`<li><b>${t.name}</b>: fires ${t.text} instead of on its timer</li>`)}
   if(S.enh[id])fx.push(`<li><b>★ Enhanced</b>: ${c.earn?'pays ×1.25':'+1 reroll'}</li>`);
+  if(S.qd[id])fx.push(`<li><b>×2 Quick Draft</b>: taken by rolling into it, pays ×2</li>`);
   if(S.ovl[id])fx.push('<li><b>⚡ Overloaded</b>: came with a free modifier</li>');
   return `<div class="pc" style="--c:var(${TT[1]})"><span class="top"><span class="cat">${TT[0]}</span><span class="rar ${r}">${r==='rare'?'★ ':''}${r}</span></span><b>${c.name}${m.length?' × '+m.join(' × '):''}</b><span>${c.desc}</span>${fx.length?'<ul>'+fx.join('')+'</ul>':''}<em>${c.earn?'Earned '+fmt(S.by[id]||0)+' · '+c.earn:'Does not score'}</em></div>`}
 function chips(){$('chips').innerHTML=S.picks.map(id=>{const c=byId[id],m=modNames(id);
-  return `<span class="chip" style="--c:var(${TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' <b>× '+m.join(' × ')+'</b>':''}</span>`}).join('')}
+  return `<span class="chip" style="--c:var(${TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' <b>× '+m.join(' × ')+'</b>':''}${S.qd[id]?' <b>×2</b>':''}</span>`}).join('')}
 
 /* ---------- drafting ---------- */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1935,11 +2009,11 @@ function drawCards(pool,n,ok){const out=[],p=pool.filter(c=>S.copies[c.id]>0);
   return out}
 function typeOffers(type,n=3){
   if(type==='mod')return modOffers(n);
-  const elig=()=>{let p=CARDS.filter(c=>c.type===type&&!c.syn&&!L(c.id)&&unlocked(c.id)&&!excluded(c)&&(!c.req||c.req()));if(S.pickCount===0)p=p.filter(c=>c.goal);return p};
+  const elig=()=>{let p=CARDS.filter(c=>c.type===type&&!c.syn&&!c.retired&&!L(c.id)&&unlocked(c.id)&&!excluded(c)&&(!c.req||c.req()));if(S.pickCount===0)p=p.filter(c=>c.goal);return p};
   let pool=elig();
   if(!pool.some(c=>S.copies[c.id]>0)){for(const c of pool)S.copies[c.id]=COPIES[c.rarity];} // pool ran dry: restock
   const out=drawCards(pool,n,(c,out)=>!(c.cam&&out.some(o=>o.cam))&&!(isEnv(c)&&out.some(isEnv))&&!(isMeta(c)&&out.some(isMeta))&&!(c.goal&&S.pickCount&&out.some(o=>o.goal))).map(card=>({type,card}));
-  if(type==='rule'&&S.pickCount){const syn=CARDS.filter(c=>c.syn&&!L(c.id)&&c.syn.every(L)&&!excluded(c));
+  if(type==='rule'&&S.pickCount){const syn=CARDS.filter(c=>c.syn&&!c.retired&&!L(c.id)&&c.syn.every(L)&&!excluded(c));
     if(syn.length&&rng()<.75){const o={type,card:syn[Math.floor(rng()*syn.length)]};if(out.length<n)out.unshift(o);else out[0]=o}}
   return out;
 }
@@ -1953,7 +2027,8 @@ function pickOffers0(){
 const offerName=o=>o.trig?o.trig.name+' '+o.host.name:o.mod?o.mod.name+' '+o.host.name:o.card.name;
 function makeOffers(n=3){const i=S.pickCount%3;let out=[];
   // When a deck runs low, top the hand up from the other decks so there are always three options.
-  for(const t of [ORDER[i],ORDER[(i+2)%3],ORDER[(i+1)%3]]){if(out.length>=n)break;out=out.concat(typeOffers(t,n).slice(0,n-out.length))}
+  // Double Draft (five options) takes at most three from the deck in turn and two from the next, so every type still turns up often (#27).
+  for(const t of [ORDER[i],ORDER[(i+2)%3],ORDER[(i+1)%3]]){if(out.length>=n)break;out=out.concat(typeOffers(t,n).slice(0,Math.min(n-out.length,out.length||n<4?n:n-2)))}
   return out}
 function cutOffers(){
   const own=S.picks.map(id=>byId[id]),goals=own.filter(c=>c.goal),ok=own.filter(c=>!(c.goal&&goals.length===1));
@@ -2011,7 +2086,7 @@ function showCardPv(b){const pv=$('cardpv');if(coarse||!b){pvCard=null;pv.classL
     const ph=pv.offsetHeight,above=cr.top-hr.top-14-ph;
     pv.style.top=Math.round((above>=0?above:cr.bottom-hr.top+14)+host.scrollTop)+'px'}const v=pv.querySelector('video');if(v){v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
 function hideCardPv(){pvCard=null;const pv=$('cardpv');pv.classList.remove('on');pv.innerHTML=''}
-function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<button type="button" class="chip" data-id="${id}" aria-controls="buildtip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}</button>`}).join(''):'';
+function pickBuild(){const el=$('pickbuild');if(el)el.innerHTML=S.picks.length?'<b>Your build:</b> '+S.picks.map(id=>{const c=byId[id],m=modNames(id);return `<button type="button" class="chip" data-id="${id}" aria-controls="buildtip" style="--c:var(${c.syn?'--lilac':TYPE[c.type][1]})">${c.name}${S.enh[id]?' ★':''}${S.ovl[id]?' ⚡':''}${m.length?' × '+m.join(' × '):''}${S.qd[id]?' · ×2':''}</button>`}).join(''):'';
   tipPin=null;showBuildTip(null)}
 // Build chips: hover, focus or tap one to read the full card in a fixed slot under your build (never over the offers or reroll).
 let tipPin=null;
@@ -2050,8 +2125,8 @@ function showPick(reroll){
   if(!reroll&&S.pickCount>0){pickArm=performance.now()+750;$('cards').style.pointerEvents='none';setTimeout(()=>{$('cards').style.pointerEvents=''},750)} // short lead-in so a rolling thumb can't tap a card by accident
 }
 function removeCard(id){
-  for(const x of [id].concat(CARDS.filter(c=>L(c.id)&&(c.syn&&c.syn.includes(id)||c.needs===id)).map(c=>c.id))){S.lv[x]=0;delete S.enh[x];delete S.ovl[x];delete S.mods[x];delete S.trig[x];S.picks=S.picks.filter(y=>y!==x);delete timers[x]}}
-function choose(i){
+  for(const x of [id].concat(CARDS.filter(c=>L(c.id)&&(c.syn&&c.syn.includes(id)||c.needs===id)).map(c=>c.id))){S.lv[x]=0;delete S.enh[x];delete S.ovl[x];delete S.qd[x];delete S.mods[x];delete S.trig[x];S.picks=S.picks.filter(y=>y!==x);delete timers[x]}}
+function choose(i,quick){
   const o=S.offers[i];if(!o||S.phase!=='pick'||performance.now()<pickArm)return;
   hideCardPv();
   if(o.type==='cut'){removeCard(o.card.id);if(S.forceCut){S.forceCut=false;removeCard('garage');chips();S.pickCount++;$('pick').hidden=true;return resumePlay()}S.cutAt=S.pickCount;snd(260,.2,'sawtooth',.06,-120);chips();return showPick(true)}
@@ -2061,11 +2136,12 @@ function choose(i){
   else{const c=o.card;
     const old=slotHolder(c);if(old){removeCard(old.id);banner(c.name+' replaces '+old.name)}
     if(S.copies[c.id]>0)S.copies[c.id]--;S.lv[c.id]=1;S.picks.push(c.id);S.hearts=Math.min(S.hearts,maxH());
+    if(quick&&c.earn){S.qd[c.id]=true;floater('Quick Draft ×2',player.p.clone(),false,true)}
     if(o.enh){S.enh[c.id]=true;if(!c.earn)gainReroll();banner('Enhanced')}
     if(o.ovl&&o.freeMod){const mm=S.mods[c.id]||(S.mods[c.id]={});mm[o.freeMod.id]=(mm[o.freeMod.id]||0)+1;S.ovl[c.id]=true;banner('Overloaded: '+o.freeMod.name)}
     if(c.id==='garage')S.forceCut=true;if(c.id==='countdown')S.clock=Math.max(S.clock,90);if(c.syn&&!save.syn.includes(c.id)){save.syn.push(c.id);persist()}}
   S.pickCount++;if(S.pickCount%10===0)gainReroll();snd(660,.12,'square',.05,400);
-  if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id):modLeft(x.trig?'trig':x.mod.id)>0));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
+  if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id)&&!excluded(x.card):modLeft(x.trig?'trig':x.mod.id)>0));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
   if(L('compound'))S.infl*=1.05;
   if(L('pact')){const pr=CARDS.filter(c=>c.type==='prompt'&&FIRE[c.id]&&!L(c.id)&&unlocked(c.id)&&!excluded(c));const c=drawCards(pr,1)[0]||pr[Math.floor(rng()*pr.length)];if(c){S.copies[c.id]=Math.max(0,(S.copies[c.id]||0)-1);S.lv[c.id]=1;S.picks.push(c.id);floater('Pact: '+c.name,player.p.clone(),true)}}
   if(L('echo')&&S.pickCount%3===0&&S.lastMod){const m=S.lastMod,hosts=S.picks.filter(id=>id!==m.host&&stacks(id,m.mod)<2&&((m.mod==='score'||m.mod==='lucky')?byId[id].earn:byId[id].mods&&byId[id].mods[m.mod]));
@@ -2103,13 +2179,13 @@ function buildSheet(){
   const P=S.picks.map(id=>byId[id]),join=a=>a.length>4?a.slice(0,3).join(', ')+' and '+(a.length-3)+' more':a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
   const verbs=P.filter(c=>c.type==='rule'&&!c.goal&&!c.cam&&c.pitch).map(c=>c.pitch),goals=P.filter(c=>c.goal).map(c=>c.pitch),threats=P.filter(c=>c.type==='prompt').map(c=>c.pitch),cam=P.find(c=>c.cam);
   const pitch=`${cam?'A '+cam.pitch:'An'} arena brawler where you ${join(verbs.length?verbs:['roll and jump'])} to ${join(goals.length?goals:['survive'])}`+(threats.length?` through ${join(threats)}.`:'.');
-  const lines=P.map(c=>{const m=modNames(c.id);return `${TYPE[c.type][0].padEnd(7)}${c.name}${m.length?' × '+m.join(' × '):''}  —  ${c.earn?fmt(S.by[c.id]||0):'no score'}`});
+  const lines=P.map(c=>{const m=modNames(c.id);return `${TYPE[c.type][0].padEnd(7)}${c.name}${m.length?' × '+m.join(' × '):''}${S.qd[c.id]?' (Quick Draft ×2)':''}  —  ${c.earn?fmt(S.by[c.id]||0):'no score'}`});
   if(S.bossPts)lines.push(`Boss   ${S.bossKills} knocked off  —  ${fmt(S.bossPts)}`);
   return `${gameTitle().toUpperCase()}\n${pitch}\n\n${lines.join('\n')}\n\nScore ${fmt(S.score)} = income ${fmt(S.income)} + bounties ${fmt(S.bounty)}\n`
     +`Shut down at ${mmss(S.t)} after ${S.pickCount} picks\n\nBuild code: ${encodeBuild()}`;
 }
 function refreshTitle(){
-  const n=unlockedN(),total=CARDS.length,open=save.all||!storageOK?total:total-LOCK_ORDER.length+n,nSyn=CARDS.filter(c=>c.syn).length;
+  const n=unlockedN(),total=CARDS.filter(c=>!c.retired).length,open=save.all||!storageOK?total:total-LOCK_ORDER.length+n,nSyn=CARDS.filter(c=>c.syn).length;
   $('career').textContent=open+' of '+total+' cards'+(save.best?' · best '+fmt(save.best):'');
   $('unlockall').textContent=save.all?'LOCK CARDS AGAIN':'UNLOCK ALL CARDS';$('unlockall').hidden=!storageOK;
 }
@@ -2130,11 +2206,11 @@ function startRun(mode,data){
   if(typeof mode!=='string')mode='normal';audioInit();
   if(tilt.want&&!tilt.on&&'DeviceOrientationEvent' in window&&typeof DeviceOrientationEvent.requestPermission==='function')setTilt(true); // iOS: re-ask inside this tap
   Object.assign(S,{run:mode,day:today(),seed:mode==='daily'?today():mode==='code'?data.seed:(Math.random()*2147483647)|0,code:'',
-    picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,earned:0,pickBase:0,koSince:0,lapN:0,cleanT:0,unbanked:0,clock:60,peak:0,rentT:60,rentBase:0,infl:1,inflF:1,forceCut:false,lastMod:null,nextOffers:null,pickLeft:1,reroll:1,rrN:{},enh:{},ovl:{},copies:freshCopies(),mcop:Object.assign({},MOD_COPIES),pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:BOSS_EVERY,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99});
+    picks:[],lv:{},mods:{},trig:{},by:{},score:0,income:0,bounty:0,hearts:MAXH,t:0,earned:0,pickBase:0,koSince:0,lapN:0,cleanT:0,unbanked:0,clock:60,peak:0,rentT:60,rentBase:0,infl:1,inflF:1,forceCut:false,lastMod:null,nextOffers:null,pickLeft:1,reroll:1,rrN:{},enh:{},ovl:{},qd:{},copies:freshCopies(),mcop:Object.assign({},MOD_COPIES),pickCount:0,lastFall:-1,streak:0,lastScore:-9,cutAt:0,mode:'draft',boss:false,bossDown:false,bossN:0,nextBoss:BOSS_EVERY,bossEnd:0,bossPts:0,bossKills:0,hunt:0,healT:-99});
   lastShown=[];passed={};lbPosted=false;seedRng(S.seed);buildSky(S.seed);musicSetup();
   resetRunState();player.p.set(0,player.r,0);player.v.set(0,0,0);player.ghost=0;
   $('title').hidden=true;$('over').hidden=true;$('pick').hidden=true;$('hud').hidden=false;hudCache='';
-  if(mode==='code'){for(const c of data.cards){S.lv[c.id]=1;S.picks.push(c.id);if(Object.keys(c.mods).length)S.mods[c.id]=c.mods;if(c.trig)S.trig[c.id]=c.trig;if(c.enh)S.enh[c.id]=true;if(c.ovl)S.ovl[c.id]=true}
+  if(mode==='code'){for(const c of data.cards){S.lv[c.id]=1;S.picks.push(c.id);if(Object.keys(c.mods).length)S.mods[c.id]=c.mods;if(c.trig)S.trig[c.id]=c.trig;if(c.enh)S.enh[c.id]=true;if(c.ovl)S.ovl[c.id]=true;if(c.qd)S.qd[c.id]=true}
     S.pickCount=S.cutAt=S.picks.length;chips();return resumePlay()}
   chips();showPick();
 }
@@ -2193,7 +2269,7 @@ function frame(now){
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__fc={S,L,LB,FIRE,ev,holeAt,crumb,get pitList(){return pitList},tw,ARENA,SHAPES,excluded,slotHolder,lapMk,bankMk,get pks(){return pks},spawnPickup,draftProgress,resumePlay,refreshBoard,save,encodeBuild,decodeBuild,unlocked,choose,player,update,CARDS,MODS,TRIGS,PAY,FIRE,stick,ev,hill,flag,startRun,jump(){jumpQ=true},dash(){actQ.dash=true},act(k){actQ[k]=true},
+window.__fc={S,L,tilt,recenterTilt,tiltHandler,LB,FIRE,ev,holeAt,crumb,get pitList(){return pitList},tw,ARENA,SHAPES,excluded,slotHolder,lapMk,bankMk,get pks(){return pks},spawnPickup,draftProgress,resumePlay,refreshBoard,save,encodeBuild,decodeBuild,unlocked,choose,player,update,CARDS,MODS,TRIGS,PAY,FIRE,stick,ev,hill,flag,startRun,jump(){jumpQ=true},dash(){actQ.dash=true},act(k){actQ[k]=true},
   get bodies(){return bodies},get bumpers(){return bumpers},get orbs(){return orbs},get meteors(){return meteors},get mines(){return mines},get R(){return R},
   arms(){const a=laserPivot.children.filter(m=>m.userData.i!==undefined);return a.map(m=>laserA+m.userData.i*6.283/a.length)}};
 })();
