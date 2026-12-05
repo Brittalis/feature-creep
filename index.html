@@ -617,6 +617,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.8.0',notes:['Easier, more precise steering. On the ground the ball slows down sooner when you let go (it still rolls a little), brakes hard when you push the other way, and turns sharply instead of drifting wide. Top speed is unchanged, and ice, slides, dashes and knockback still slide.','Drag steering has a small dead zone, a gentler curve for fine moves, and the stick follows your thumb so you can reverse instantly.','Tilt steering has a small 3 degree dead zone, reaches full speed at 24 degrees, and uses a curve that keeps small tilts slow for fine control. It is also smoothed so the ball does not jitter.','Balance: steering changes make dodging easier, so scores from this version are on a new board.']},
   {v:'1.7.9',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
   {v:'1.7.8',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
   {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
@@ -1348,7 +1349,7 @@ function loseHeart(){
   if(L('countdown')){S.clock-=8;floater('-8 s',player.p.clone(),true)}else S.hearts--;
   if(L('bank')&&S.unbanked>0){floater('Dropped '+fmt(S.unbanked),player.p.clone(),true);S.unbanked=0}
 }
-function hurt(dx,dz){if(player.inv>0||S.phase!=='play')return;loseHeart();player.inv=1.3;shake=.6;hitStop(.09,.4);flash();emit('hit');snd(140,.25,'sawtooth',.08,-90);
+function hurt(dx,dz){if(player.inv>0||S.phase!=='play')return;loseHeart();player.inv=1.3;player.knockT=.3;shake=.6;hitStop(.09,.4);flash();emit('hit');snd(140,.25,'sawtooth',.08,-90);
   const d=Math.hypot(dx,dz)||1;player.v.x+=dx/d*7;player.v.z+=dz/d*7;player.v.y+=4;burst(player.p,0xff3d77,10);
   if(S.hearts<=0||S.clock<=0&&L('countdown'))gameOver()}
 function fell(b){
@@ -1387,7 +1388,7 @@ const tilt={on:false,x:0,y:0,roll:0,pitch:45,r0:0,p0:45};
 try{tilt.want=localStorage.getItem('fc-tilt')==='1';const z=JSON.parse(localStorage.getItem('fc-tilt0')||'null');if(z&&isFinite(z.r)&&isFinite(z.p)){tilt.r0=z.r;tilt.p0=z.p}}catch(_){}
 function tiltLabel(){const t='TILT: '+(tilt.on?'ON':'OFF');$('tiltbtn').textContent=t;$('tiltbtn2').textContent=t;$('recenter').hidden=$('recenter2').hidden=!tilt.on}
 function screenAngle(){const a=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:typeof window.orientation==='number'?window.orientation:0;return(a%360+360)%360}
-function tiltAxes(){tilt.x=clamp((tilt.roll-tilt.r0)/22,-1,1);tilt.y=clamp(-(tilt.pitch-tilt.p0)/22,-1,1);if(Math.abs(tilt.x)<.12)tilt.x=0;if(Math.abs(tilt.y)<.12)tilt.y=0}
+function tiltAxes(){tilt.x=clamp((tilt.roll-tilt.r0)/30,-1,1);tilt.y=clamp(-(tilt.pitch-tilt.p0)/30,-1,1)} // Raw tilt; player control applies the radial dead zone and response curve.
 function tiltHandler(e){if(e.gamma==null||e.beta==null)return;const D=Math.PI/180,b=e.beta*D,g=e.gamma*D,a=screenAngle()*D;
   // gravity in the device frame, then rotated into the screen frame (x right, y up, z out of the glass)
   const gx=Math.cos(b)*Math.sin(g),gy=-Math.sin(b),gz=-Math.cos(b)*Math.cos(g);
@@ -1407,8 +1408,12 @@ canvas.addEventListener('pointerdown',e=>{if(S.phase!=='play')return;if(e.pointe
   stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t0=performance.now();stick.maxd=0;
   const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.hidden=false;sb.style.left=(e.clientX-r.left)+'px';sb.style.top=(e.clientY-r.top)+'px';
   $('touch').hidden=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
-canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/50,dy=(e.clientY-stick.oy)/50;const d=Math.hypot(dx,dy);
-  stick.maxd=Math.max(stick.maxd||0,d);if(d>1){dx/=d;dy/=d}stick.x=dx;stick.y=-dy;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
+// Drag stick: 60px to full speed, a 6px dead zone, a gentle curve for fine moves, and the base follows your thumb past the edge so reversing is instant.
+const STICK_R=60,STICK_DZ=.1;
+canvas.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let dx=(e.clientX-stick.ox)/STICK_R,dy=(e.clientY-stick.oy)/STICK_R;let d=Math.hypot(dx,dy);
+  stick.maxd=Math.max(stick.maxd||0,d*1.2);
+  if(d>1){stick.ox+=(dx-dx/d)*STICK_R;stick.oy+=(dy-dy/d)*STICK_R;dx/=d;dy/=d;d=1;const sb=$('stickbase'),r=stage.getBoundingClientRect();sb.style.left=(stick.ox-r.left)+'px';sb.style.top=(stick.oy-r.top)+'px'}
+  const m=d<STICK_DZ?0:Math.pow((d-STICK_DZ)/(1-STICK_DZ),1.5)/d;stick.x=dx*m;stick.y=-dy*m;$('stickknob').style.transform=`translate(${dx*40}px,${dy*40}px)`});
 const endStick=e=>{ // a quick tap or click anywhere jumps, on every device
   if(e.pointerId!==stick.id)return;if(e.type==='pointerup'&&performance.now()-stick.t0<240&&(stick.maxd||0)<.3)jumpQ=true; // quick tap anywhere jumps
   stick.id=null;stick.x=stick.y=0;$('stickbase').hidden=true;$('stickknob').style.transform=''};
@@ -1563,13 +1568,20 @@ function update(dt){
   // --- player control
   fwd.copy(camFwd);right.set(-fwd.z,0,fwd.x);
   let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x, iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+stick.y;
-  if(tilt.on){ix+=tilt.x;iy+=tilt.y}
+  if(tilt.on){ // tilt: 3° dead zone, full speed at 24°, a curve that keeps small tilts slow, and a little smoothing against jitter
+    const tx=tilt.x,ty=tilt.y,tl=Math.hypot(tx,ty),TDZ=.1,TFULL=.8,tm=tl<TDZ?0:Math.pow(Math.min(1,(tl-TDZ)/(TFULL-TDZ)),1.6)/tl,ks=1-Math.exp(-dt/.07);
+    tilt.sx=(tilt.sx||0)+(tx*tm-(tilt.sx||0))*ks;tilt.sy=(tilt.sy||0)+(ty*tm-(tilt.sy||0))*ks;ix+=tilt.sx;iy+=tilt.sy}
   const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il}
   if(ev.mirrorT>0){ix=-ix;iy=-iy}
   const mx=fwd.x*iy+right.x*ix, mz=fwd.z*iy+right.z*ix;
   if(il>.1)player.face.set(mx,0,mz).normalize();
   const acc=player.g?(ice?13:L('sticky')?26:46):21; // tighter steering than 1.1: snappier ground accel, more air control
   player.v.x+=mx*acc*dt;player.v.z+=mz*acc*dt;
+  // Braking and sharp turns (1.7.8): on the ground, extra grip kills drift the stick isn't asking for. Top speed is unchanged.
+  if(player.g&&!ice&&!player.slide&&player.dashT<=0&&!(player.knockT>0)){const kb=Math.exp(-9*dt),kr=Math.exp(-2.5*dt),vx=player.v.x,vz=player.v.z;
+    if(il<.1){player.v.x*=kr;player.v.z*=kr} // let go: a gentle brake, the ball still rolls on a little
+    else{const ml=Math.hypot(mx,mz),ux=mx/ml,uz=mz/ml,along=vx*ux+vz*uz,px=vx-along*ux,pz=vz-along*uz,a2=along<0?along*kb:along; // sideways drift and reversing brake
+      player.v.x=ux*a2+px*kb;player.v.z=uz*a2+pz*kb}}
   if(L('glider')&&!player.g&&(keys.Space||jumpHeld)&&player.v.y<-2.5)player.v.y=-2.5;
   player.coyote=player.g?.12:player.coyote-dt;if(player.g)player.airJ=L('djump')?Math.round(mv('djump','count'))+(L('triple')?1:0):0;
   if(jumpQ){
@@ -1583,7 +1595,7 @@ function update(dt){
   if(actQ.grapple&&L('grapple')&&cds.grapple<=0)doGrapple();
   if(actQ.bomb&&L('bomb')&&cds.bomb<=0)doBomb();
   if(actQ.blink&&L('blink')&&cds.blink<=0)doBlink();
-  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;player.ghost=Math.max(0,player.ghost-dt);
+  jumpQ=false;for(const k in actQ)actQ[k]=false; player.dashT-=dt;player.inv-=dt;player.knockT=(player.knockT||0)-dt;player.ghost=Math.max(0,player.ghost-dt);
 
   // --- rule spawns
   if(L('sumo')){const cap=Math.round(5*mv('sumo','count'));timers.dummy-=dt;
