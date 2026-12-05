@@ -617,6 +617,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.8.1',notes:['Fix: with Double Draft, every hand of five now mixes two card types (three of the type in turn, two of the next), so rule cards no longer vanish for minutes at a time, especially with Headhunter.','Fix: with Double Draft, a card that clashes with your first pick (like Earthquake after Bowl) is no longer offered for the second pick.','Balance: Double Draft offers rules, prompts and modifiers more often, so Double Draft builds can score higher.']},
   {v:'1.8.0',notes:['Easier, more precise steering. On the ground the ball slows down sooner when you let go (it still rolls a little), brakes hard when you push the other way, and turns sharply instead of drifting wide. Top speed is unchanged, and ice, slides, dashes and knockback still slide.','Drag steering has a small dead zone, a gentler curve for fine moves, and the stick follows your thumb so you can reverse instantly.','Tilt steering has a small 3 degree dead zone, reaches full speed at 24 degrees, and uses a curve that keeps small tilts slow for fine control. It is also smoothed so the ball does not jitter.','Balance: steering changes make dodging easier, so scores from this version are on a new board.']},
   {v:'1.7.9',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
   {v:'1.7.8',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
@@ -1995,7 +1996,8 @@ function pickOffers0(){
 const offerName=o=>o.trig?o.trig.name+' '+o.host.name:o.mod?o.mod.name+' '+o.host.name:o.card.name;
 function makeOffers(n=3){const i=S.pickCount%3;let out=[];
   // When a deck runs low, top the hand up from the other decks so there are always three options.
-  for(const t of [ORDER[i],ORDER[(i+2)%3],ORDER[(i+1)%3]]){if(out.length>=n)break;out=out.concat(typeOffers(t,n).slice(0,n-out.length))}
+  // Double Draft (five options) takes at most three from the deck in turn and two from the next, so every type still turns up often (#27).
+  for(const t of [ORDER[i],ORDER[(i+2)%3],ORDER[(i+1)%3]]){if(out.length>=n)break;out=out.concat(typeOffers(t,n).slice(0,Math.min(n-out.length,out.length||n<4?n:n-2)))}
   return out}
 function cutOffers(){
   const own=S.picks.map(id=>byId[id]),goals=own.filter(c=>c.goal),ok=own.filter(c=>!(c.goal&&goals.length===1));
@@ -2107,7 +2109,7 @@ function choose(i){
     if(o.ovl&&o.freeMod){const mm=S.mods[c.id]||(S.mods[c.id]={});mm[o.freeMod.id]=(mm[o.freeMod.id]||0)+1;S.ovl[c.id]=true;banner('Overloaded: '+o.freeMod.name)}
     if(c.id==='garage')S.forceCut=true;if(c.id==='countdown')S.clock=Math.max(S.clock,90);if(c.syn&&!save.syn.includes(c.id)){save.syn.push(c.id);persist()}}
   S.pickCount++;if(S.pickCount%10===0)S.reroll++;snd(660,.12,'square',.05,400);
-  if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id):modLeft(x.trig?'trig':x.mod.id)>0));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
+  if(--S.pickLeft>0){S.offers=S.offers.filter(x=>x!==o&&(x.card?!L(x.card.id)&&!excluded(x.card):modLeft(x.trig?'trig':x.mod.id)>0));if(S.offers.length){$('pickeyebrow').textContent='Pick one more';$('pickhead').textContent='Pick one more.';$('cards').innerHTML=S.offers.map(cardHTML).join('');chips();return}}
   if(L('compound'))S.infl*=1.05;
   if(L('pact')){const pr=CARDS.filter(c=>c.type==='prompt'&&FIRE[c.id]&&!L(c.id)&&unlocked(c.id)&&!excluded(c));const c=drawCards(pr,1)[0]||pr[Math.floor(rng()*pr.length)];if(c){S.copies[c.id]=Math.max(0,(S.copies[c.id]||0)-1);S.lv[c.id]=1;S.picks.push(c.id);floater('Pact: '+c.name,player.p.clone(),true)}}
   if(L('echo')&&S.pickCount%3===0&&S.lastMod){const m=S.lastMod,hosts=S.picks.filter(id=>id!==m.host&&stacks(id,m.mod)<2&&((m.mod==='score'||m.mod==='lucky')?byId[id].earn:byId[id].mods&&byId[id].mods[m.mod]));
