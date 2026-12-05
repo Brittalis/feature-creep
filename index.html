@@ -1253,10 +1253,10 @@ let stopT=0,slowT=0,ghosts=[];
 const hitStop=(t,slow=0)=>{if(reduceMotion)return;stopT=Math.max(stopT,t);slowT=Math.max(slowT,slow)};
 function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
 function ghost(p,r,color){if(ghosts.length>40)return;const m=new T.Mesh(GEO.sphere,new T.MeshBasicMaterial({color,transparent:true,opacity:.45}));m.scale.setScalar(r);m.position.copy(p);world.add(m);ghosts.push({mesh:m,t:0,r})}
-function shockwave(x,z,rad,force,skipPlayer,heavy){
+function shockwave(x,z,rad,force,skipPlayer,heavy,y0=0){ // y0: impact height (Mezzanine upper plate)
   ringFx(x,z,rad); if(heavy){ringFx(x,z,rad*.7,0xffd23f);ringFx(x,z,rad*1.25,0xff9140)} shake=Math.max(shake,heavy?.7:.35);
   for(const b of bodies){if((skipPlayer||player.ghost>0)&&b===player)continue;const dx=b.p.x-x,dz=b.p.z-z,d=Math.hypot(dx,dz);
-    if(d>rad+b.r||b.p.y>4)continue;if(b.kind==='crate'){smash(b);continue}const k=force*(1-.5*d/rad)/Math.sqrt(b.m),n=d>.01?1/d:0,a=rand(0,6.28);
+    if(d>rad+b.r||b.p.y-y0>4||y0&&b.p.y<y0-1)continue;if(b.kind==='crate'){smash(b);continue}const k=force*(1-.5*d/rad)/Math.sqrt(b.m),n=d>.01?1/d:0,a=rand(0,6.28);
     b.v.x+=(n?dx*n:Math.cos(a))*k;b.v.z+=(n?dz*n:Math.sin(a))*k;b.v.y+=k*.45}
 }
 const tmp=new V3();
@@ -1746,7 +1746,7 @@ function update(dt){
     if(k>=1){world.remove(m.ring);world.remove(m.rock);m.dead=true;tmp.set(m.x,.6+(m.top||0),m.z);burst(tmp,0xff9140,12);snd(60,.35,'sawtooth',.12,-20);nz(.45,.25,'lowpass',900,120);
       const pd=Math.hypot(player.p.x-m.x,player.p.z-m.z),hit=pd<m.rad&&player.p.y-(m.top||0)<3&&player.p.y-(m.top||0)>-1;
       hitStop(.03);if(hit)hurt(player.p.x-m.x,player.p.z-m.z);else add(PAY.meteors,'meteors',tmp.clone());
-      shockwave(m.x,m.z,m.rad*1.3,10,false)}}
+      shockwave(m.x,m.z,m.rad*1.3,10,false,false,m.top||0)}}
   meteors=meteors.filter(m=>!m.dead);
 
   // --- orbs and coins
