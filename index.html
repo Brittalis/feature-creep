@@ -603,6 +603,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.7.9',notes:['Balance: Overtime (from 8 min) now stops the Countdown clock from being refilled by scoring or card picks, and Overclock no longer pauses it. Countdown builds could stay alive forever; now the clock only runs down. Scores from this version on may differ for long Countdown runs.']},
   {v:'1.7.8',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
   {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
@@ -1318,7 +1319,7 @@ function add(n,id,p,k=1){let v=n*payMul(id)*k;
   if(L('combo')){S.streak=S.t-S.lastScore<2?Math.min(L('gambler')?20:10,S.streak+1):0;S.lastScore=S.t;v*=1+.1*S.streak}
   S.earned+=v;S.by[id]=(S.by[id]||0)+v;S[bounty?'bounty':'income']+=v;
   if(L('bank'))S.unbanked+=v;else S.score+=v;
-  if(L('countdown'))S.clock=Math.min(180,S.clock+v/10);
+  if(L('countdown')&&S.t<=480)S.clock=Math.min(180,S.clock+v/10);
   if(p)floater((bounty?'Bounty +':'+')+Math.round(v),p,bounty,stacks(id,'score')>0);if(!bounty)emit('score');if(bounty)snd(990,.09,'triangle',.05,500)}
 
 function bossPay(n,p){const v=n*S.bossN*(L('glass')?1.5:1);S.score+=v;S.bounty+=v;S.bossPts+=v;if(n>=300)S.bossKills++;
@@ -1791,7 +1792,7 @@ function update(dt){
   if(L('katamari'))kataUpdate();
   mezG.visible=!!L('mezzanine');if(mezG.visible){mezG.scale.set(R/R0,1,R/R0);mezUpdate(dt,g)}
   if(L('slipstream')&&player.dashT>0){timers.slip=(timers.slip||0)+dt;if(timers.slip>=.1){timers.slip=0;add(PAY.slipstream,'slipstream',null)}}
-  if(L('countdown')){if(!(L('overclock')&&S.streak>0&&S.t-S.lastScore<2))S.clock-=dt;if(S.clock<=0){gameOver();return}}
+  if(L('countdown')){if(S.t>480||!(L('overclock')&&S.streak>0&&S.t-S.lastScore<2))S.clock-=dt;if(S.clock<=0){gameOver();return}}
   if(L('decay')){S.score=Math.max(0,S.score-S.score*.012*dt);S.peak=Math.max(S.peak,S.score)}
   if(L('bank')){bankUpdate(dt)}else bankMk.visible=false;
   if(L('sprint')&&!pks.length){S.goalT-=dt;if(S.goalT<=0){S.goalT=30;S.pickBase=S.earned;banner('Goal missed');loseHeart();flash();if(S.hearts<=0||L('countdown')&&S.clock<=0){gameOver();return}}}
@@ -2076,7 +2077,7 @@ function choose(i){
   if(L('echo')&&S.pickCount%3===0&&S.lastMod){const m=S.lastMod,hosts=S.picks.filter(id=>id!==m.host&&stacks(id,m.mod)<2&&((m.mod==='score'||m.mod==='lucky')?byId[id].earn:byId[id].mods&&byId[id].mods[m.mod]));
     if(hosts.length){const t=hosts[Math.floor(rng()*hosts.length)],mm=S.mods[t]||(S.mods[t]={});mm[m.mod]=(mm[m.mod]||0)+1;banner('Echo: '+MODS.find(x=>x.id===m.mod).name+' '+byId[t].name)}}
   $('pick').hidden=true;chips();
-  if(L('countdown'))S.clock=Math.min(180,S.clock+10);
+  if(L('countdown')&&S.t<=480)S.clock=Math.min(180,S.clock+10);
   resumePlay();
   if(S.pickCount>1&&S.hearts<maxH())spawnHeart(16); // the pick's heart now drops onto the plate
 }
