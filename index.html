@@ -603,6 +603,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.7.9',notes:['Balance: Overtime is removed. Its heart drain made Countdown builds effectively unkillable (the clock refilled faster than Overtime drained it), so it has been taken out. Long runs are no longer force-ended, so scores from this version on may differ.']},
   {v:'1.7.8',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
   {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
@@ -1491,8 +1492,6 @@ function update(dt){
     const cyc=Math.floor(ph/6.283);if(cyc>ev.shrinkCycle){ev.shrinkCycle=cyc;snd(260,.45,'sine',.06,-130);if(S.lastFall<ev.shrinkStart)add(PAY.shrink,'shrink',player.p.clone());ev.shrinkStart=S.t}}
   if(S.t>300)Rb*=Math.max(.6,1-(S.t-300)/1000); // the plate slowly erodes after 5 min
   Rb*=morphK(dt);R=Rb; plate.scale.set(R/R0,1,R/R0);
-  // Overtime: from 8 min a heart drains on a shrinking timer, so no build can survive forever
-  if(S.t>480){ev.otT=(ev.otT??30)-dt;if(ev.otT<=0){ev.otT=Math.max(6,30-(S.t-480)/20);banner('Overtime');loseHeart();flash();shake=.5;snd(110,.4,'sawtooth',.08,-60);if(S.hearts<=0||L('countdown')&&S.clock<=0){gameOver();return}}}
   // tilt
   // tilt: Tilt-a-World circles, Seesaw follows the weight, Wobble shudders
   let gx=0,gz=0;
