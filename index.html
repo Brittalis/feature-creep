@@ -619,6 +619,7 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
+  {v:'1.9.1',notes:['Hot Plate zaps now look and sound like zaps: lightning arcs crackle across the plate for a split second, with a longer electric crack.','No scoring or balance changes.']},
   {v:'1.9.0',notes:['Balance change: on Mezzanine, bullies now use the launch pads to follow you up, meteors can land on the upper plate, and if you stay up top for 8 s a Bouncer drops in to shove you off. Idling up there no longer piles up score.',
     'Balance change: cards you take through Quick Draft pay ×2 for the rest of the run. They show ×2 in your build and on the game-over sheet.',
     'Balance change: Wraparound is out of the draft, along with its synergies Lap Runner and Armored Car. Old build codes that include them still load and play as before.']},
@@ -815,6 +816,16 @@ const PLATE_MATS=[plateTop,plateGrid,plateBowl];for(const m of PLATE_MATS){m.emi
 const plateGlow=v=>{for(const m of PLATE_MATS)m.emissiveIntensity=v};
 // Hot Plate warning: tint the plate itself red-orange (emissive alone washes out on the cream plate) and pulse faster as the zap nears
 const PLATE_HOT=new T.Color(0xff4a1a),plateHeat=k=>{const pulse=k>0?.55+.45*Math.sin(S.t*(8+k*22)):0;for(const m of PLATE_MATS){m.color.setRGB(1,1,1).lerp(PLATE_HOT,Math.min(1,k*1.15)*(.7+.3*pulse));m.emissiveIntensity=k*(.6+.6*pulse)}};
+// Hot Plate zap: 0.2 s of lightning arcs across the plate plus an electric-blue flash of the plate itself
+const PLATE_EM=new T.Color(0xff5a1e),ZAP_EM=new T.Color(0x7fd4ff),ZAP_LEN=.2,zapG=new T.Group(),zapMat=new T.MeshBasicMaterial({color:0x2fb8ff,transparent:true,side:T.DoubleSide,depthWrite:false});zapG.visible=false;world.add(zapG);
+function zapArcs(){for(const c of zapG.children)c.geometry.dispose();zapG.clear();const v=[];
+  for(let i=0;i<9;i++){const a=rand(0,6.283),r0=rand(0,.35)*R,a2=a+rand(-1.2,1.2),r1=rand(.6,.95)*R,x0=Math.cos(a)*r0,z0=Math.sin(a)*r0,x1=Math.cos(a2)*r1,z1=Math.sin(a2)*r1,n=10,
+      px=-(z1-z0),pz=x1-x0,pl=Math.hypot(px,pz)||1,pts=[];
+    for(let j=0;j<=n;j++){const t=j/n,jit=j&&j<n?rand(-.09,.09)*Math.hypot(x1-x0,z1-z0)*.5:0;pts.push([x0+(x1-x0)*t+px/pl*jit,z0+(z1-z0)*t+pz/pl*jit])}
+    for(let j=0;j<n;j++){const[ax,az]=pts[j],[bx,bz]=pts[j+1];if(!ARENA.on(ax,az)||!ARENA.on(bx,bz))continue;const w=.17*(1-j/n*.55),sx=-(bz-az),sz=bx-ax,sl=Math.hypot(sx,sz)||1,ox=sx/sl*w,oz=sz/sl*w,ya=ARENA.fy(ax,az)+.08,yb=ARENA.fy(bx,bz)+.08;
+      v.push(ax-ox,ya,az-oz, ax+ox,ya,az+oz, bx+ox,yb,bz+oz, ax-ox,ya,az-oz, bx+ox,yb,bz+oz, bx-ox,yb,bz-oz)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));zapG.add(new T.Mesh(g,zapMat))}
+const zapEnd=()=>{ev.zapT=0;zapG.visible=false;for(const m of PLATE_MATS){m.emissive.copy(PLATE_EM);m.emissiveIntensity=0}};
 const plate=new T.Group();world.add(plate);let pieceG,edgeBand,fenceG;
 
 /* ---------- arena ----------
@@ -1104,7 +1115,7 @@ function resetRunState(){
   Object.assign(timers,{dummy:0,orb:0,blast:0,airAcc:0,hillAcc:0,runner:0,med:10,ball:1,crate:0,pick:PICK_EVERY});
   fireQ.length=0;for(const k in trigCount){delete trigCount[k];delete trigLast[k]}
   pcell.fill(0);pdirty=true;paintMesh.visible=false;hill.mesh.visible=false;flag.mesh.visible=false;flag.on=false;
-  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateHeat(0);
+  for(const k in cds)cds[k]=0;hookT=0;hookLine.visible=false;player.airJ=0;canvas.style.filter='';plateHeat(0);zapEnd();
   Object.assign(ev,{flipPending:false,flipT:0,stampT:-1,shrinkCycle:0,shrinkStart:0,gustT:0,mirrorT:0,lavaT:0,pinT:-9,pinStreak:0,bossT:3,bossI:0});
   S.lastFall=-1;S.lastScore=-9;S.streak=0;lapMk.visible=false;bankMk.visible=false;
   crumb.fill(0);pitList=[];tw.t=0;tw.mesh.visible=false;water.visible=false;floodPads=[];buildPads();boltMk.visible=false;ARENA.rot=0;plate.rotation.y=0;
@@ -1628,8 +1639,11 @@ function update(dt){
     if(Math.random()<.5){tmp.set(rand(-R,R)*ARENA.ext,rand(.3,2),rand(-R,R)*ARENA.ext);const n0=parts.length;burst(tmp,0xffffff,1);if(parts.length>n0)parts[parts.length-1].v.set(ev.gx*14,1,ev.gz*14)}
     if(ev.gustT<=0&&S.lastFall<ev.gustStart)add(PAY.gust,'gust',player.p.clone())}
   if(ev.mirrorT>0){ev.mirrorT-=dt;if(ev.mirrorT<=0){canvas.style.filter='';if(S.lastFall<ev.mirrorStart)add(PAY.mirror,'mirror',player.p.clone())}}
+  if(ev.zapT>0){ev.zapT-=dt;const k=Math.max(0,ev.zapT/ZAP_LEN);ev.zapF+=dt;if(ev.zapF>.07&&k>0){ev.zapF=0;zapArcs()} // re-strike the arcs so they flicker
+    zapMat.opacity=k;for(const m of PLATE_MATS)m.emissiveIntensity=.8*k;if(ev.zapT<=0)zapEnd()}
   if(ev.lavaT>0){ev.lavaT-=dt;plateHeat(1-Math.max(0,ev.lavaT)/1.4);
-    if(ev.lavaT<=0){plateHeat(0);shake=.4;snd(90,.25,'square',.1,-40);nz(.3,.22,'highpass',2500);
+    if(ev.lavaT<=0){plateHeat(0);shake=.4;ev.zapT=ZAP_LEN;ev.zapF=0;zapArcs();zapG.visible=true;for(const m of PLATE_MATS)m.emissive.copy(ZAP_EM);
+      snd(90,.8,'sawtooth',.1,-50);snd(55,.7,'square',.05,-15);nz(.12,.3,'highpass',3000);for(let i=1;i<4;i++)nz(.09,.16-i*.03,'bandpass',rand(1800,3800),0,i*.17);
       // only the plate itself zaps: islands, flood pads, the mezzanine and being off the edge are safe; height is measured from the plate's real surface (Bowl/Dome)
       const onPlate=b=>{if(!ARENA.on(b.p.x,b.p.z,-b.r*.35))return false;const f=ARENA.sh.fy,py=f?f(Math.min(1,Math.hypot(b.p.x,b.p.z)/R)):0;return b.p.y-py<b.r+.25};
       const safe=!onPlate(player);for(const b of bodies)if(b!==player&&onPlate(b))b.v.y=7;
