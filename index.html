@@ -420,7 +420,7 @@ const CARDS=[
  {id:'bomb',type:'rule',name:'Bomb Toss',desc:'F: lob a bomb that blows everything else outward.',pitch:'lob bombs',mods:{count:'Throws two bombs.',size:'Blasts are 1.6× wider.',force:'Blasts throw 1.6× harder.',speed:'Recharges 1.5× faster.'}},
  {id:'blink',type:'rule',name:'Blink',desc:'Q: teleport a short way in the direction you are moving.',pitch:'blink',mods:{size:'Blinks 1.6× further.',speed:'Recharges 1.5× faster.'}},
  {id:'paint',type:'rule',goal:1,name:'Painter',desc:'Roll over the plate to paint it. Paint fades, so keep covering ground.',earn:1,word:'Paint Job',pitch:'paint the floor',mods:{size:'A 1.6× wider brush.',force:'Paint lasts 1.6× longer.',speed:'Wet Paint pays 1.5× as often.'},modReq:{speed:'wetpaint'}},
- {id:'juggle',type:'rule',goal:1,name:'Keepy-Uppy',desc:'A beach ball drops in. Hit it while it is in the air.',earn:1,word:'Juggle',pitch:'juggle a beach ball',mods:{count:'Two beach balls.'}},
+ {id:'juggle',type:'rule',goal:1,name:'Uppies',desc:'A balloon drifts down. Bop it while it is in the air to keep it up.',earn:1,word:'Uppies',pitch:'keep a balloon up',mods:{count:'Two balloons.'}},
  {id:'crates',type:'rule',goal:1,name:'Demolition',desc:'Crates pile up. Smash them by ramming at full speed, or with anything that hits hard.',earn:1,word:'Demolition',pitch:'smash crates',mods:{count:'Twice as many crates.'}},
  {id:'glass',type:'rule',name:'Glass Cannon',desc:'You can only hold 3 hearts. Everything pays ×1.5.',word:'Glass'},
  {id:'hunter',type:'rule',name:'Bounty Hunter',desc:'Every 12th bounty you collect heals a heart (8s cooldown).',word:'Bounty'},
@@ -491,7 +491,7 @@ const CARDS=[
  {id:'triple',type:'rule',syn:['djump','air'],name:'Triple Jump',desc:'One more jump in mid-air, and airtime pays double.',word:'Triple'},
  {id:'phase',type:'rule',syn:['blink','tag'],name:'Phase Catch',desc:'Blinking through a runner catches it.',word:'Phantom'},
  {id:'chainblast',type:'rule',syn:['bomb','crates'],name:'Chain Blast',desc:'Smashed crates explode.',word:'Chain'},
- {id:'zerog',type:'rule',syn:['juggle','moon'],name:'Zero-G Rally',desc:'Beach balls float, and mid-air hits pay double.',word:'Zero-G'},
+ {id:'zerog',type:'rule',syn:['juggle','moon'],name:'Zero-G Rally',desc:'Balloons hang even longer, and mid-air hits pay double.',word:'Zero-G'},
  {id:'polarity',type:'rule',syn:['magnet','mines'],name:'Polarity',desc:'Mines drift away from you.',word:'Polar'},
  {id:'glider',type:'rule',syn:['gust','moon'],name:'Glider',desc:'Hold jump while falling to glide.',word:'Gliding'},
  {id:'snatch',type:'rule',syn:['quick','dash'],name:'Snatch',desc:'Dash through a card on the plate to take it and earn a reroll.',word:'Snatch'},
@@ -526,7 +526,7 @@ const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));
 const REROLL_EVERY={gold:10,flip:3,mirror:2,lava:4,quake:2,tag:6};
 for(const id in REROLL_EVERY){const c=byId[id];if(c)c.desc+=' Every '+REROLL_EVERY[id]+(c.type==='prompt'?' bounties':' catches')+' earns a reroll.'}
 // Base payouts, tuned from bot-played sprints so one sprint of any scoring card is worth roughly the same.
-const PAY={orbs:10,sumo:30,hill:6,air:3,tag:28,courier:23,meteors:10,chasers:20,laser:25,flip:25,shrink:40,turrets:8,gold:5,stampede:35,gust:35,mines:8,mirror:40,lava:35,paint:2,wetpaint:.5,slipstream:2,quakerider:6,floatisland:30,walls:30,simon:12,katamari:8,mezzanine:2,juggle:12,crates:12,quake:30,tornado:25,flood:30,swap:25,pits:10};
+const PAY={orbs:10,sumo:30,hill:6,air:3,tag:28,courier:23,meteors:10,chasers:20,laser:25,flip:25,shrink:40,turrets:8,gold:5,stampede:35,gust:35,mines:8,mirror:40,lava:35,paint:2,wetpaint:.5,slipstream:2,quakerider:6,floatisland:30,walls:30,simon:12,katamari:8,mezzanine:2,juggle:15,crates:12,quake:30,tornado:25,flood:30,swap:25,pits:10};
 const UNIT={orbs:['per orb',1],sumo:['per pin',1],hill:['per second inside',2],air:['per second airborne',4],tag:['per catch',1],courier:['per checkpoint',1],meteors:['per meteor dodged',1],
   chasers:['per bully knocked off',1],laser:['per bar jumped',1],flip:['per hiccup landed',1],shrink:['per squeeze survived',1],turrets:['per shot dodged',1],gold:['per coin',1],
   stampede:['per stampede survived',1],gust:['per gust weathered',1],mines:['per mine that fizzles',1],mirror:['per flip survived',1],lava:['per zap jumped',1],paint:['per tile painted',1],wetpaint:['per painted tile, every 2 s',1],slipstream:['per 0.1 s of dashing',1],quakerider:['per bounce during a quake',1],floatisland:['per island ridden',1],walls:['per wall set survived',1],simon:['per step of a sequence',1],katamari:['per thing picked up (× your size)',1],mezzanine:['per 0.5 s on the upper plate',1],juggle:['per mid-air hit',1],crates:['per crate',1],quake:['per quake survived',1],tornado:['per twister survived',1],flood:['per flood kept dry',1],swap:['per swap survived',1],pits:['per pit dodged',1]};
@@ -617,7 +617,8 @@ const LB={url:'https://wfzywfykvxyhjcigeimr.supabase.co',key:'sb_publishable_Ovq
 /* RELEASES: newest first. EVERY merge adds a new entry on top: a bumped version (1.1.1, 1.1.2, ...) plus its "What's new" notes.
    The top entry is the current version. Scores are stamped with it and the title screen shows its notes. */
 const RELEASES=[
-  {v:'1.7.8',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
+  {v:'1.7.9',notes:['Phones work held either way: portrait or landscape. In landscape the cards sit side by side and the HUD, buttons and menus stay clear of notches.','Tilt steering follows the way you hold the phone, so tilting right rolls right in both orientations.','New RECENTER button (in the HUD and pause menu while tilt is on) makes however you are holding the phone right now the level position.','No scoring or balance changes.']},
+  {v:'1.7.8',notes:['Keepy-Uppy is now Uppies. Thanks to Aidan for the name!','The beach ball is now a balloon: it drifts down slowly, wobbles in the breeze, and pops up with a soft, springy bop when you hit it. If it lands, it gives a small bounce and settles.','Zero-G Rally balloons hang in the air even longer.','Balance change: Uppies pays 15 per mid-air hit (was 12), since each balloon stays up about twice as long.']},
   {v:'1.7.7',notes:['New Report bug and Suggest idea buttons in the pause menu and on the game-over screen. They open a GitHub form with your version and build code already filled in.','The feedback box now asks whether it is a bug, an idea or something else, and records your build code and how long your run lasted.','No scoring or balance changes.']},
   {v:'1.7.6',notes:['Heart pickups now look like hearts: a puffy pink heart that faces the camera and beats, instead of a pink ball.','Grabbing a heart shows +1 ❤️ above you and the heart flies up into your HP bar.','No scoring or balance changes.']},
   {v:'1.7.5',notes:['Your build: hover, tab to or tap any card in your build at a pick to read the full card (type, rarity, description, modifiers) in a panel under the chips. It never covers the offered cards or reroll.','The panel also plays the card\'s preview clip, when it has one.','Pause screen: each card now shows its rarity and what its modifiers do. Hover, tab to or tap one to watch its preview.','No scoring or balance changes.']},
@@ -966,7 +967,7 @@ GEO.ring.rotateX(-Math.PI/2); GEO.disc.rotateX(-Math.PI/2);
  h.bezierCurveTo(.2,.95,1,.8,1,.25);h.bezierCurveTo(1,-.25,.2,-.6,0,-.9);
  GEO.heart=new T.ExtrudeGeometry(h,{depth:.35,bevelEnabled:true,bevelThickness:.15,bevelSize:.12,bevelSegments:4,curveSegments:16});GEO.heart.center()}
 const MAT={chaser:mat(0xff3d77),eye:mat(0xffffff),pin:mat(0xfff8e8),pinHead:mat(0x3df0c2),orb:glow(0x3df0c2,.8),coin:glow(0xffd23f,.7),shot:glow(0xff3d77,1),heart:glow(0xff3d77,1),
-  bullet:glow(0xffd23f,1),mine:mat(0x17123a),crate:mat(0xc98b4a),beach:mat(0xff9140),iron:mat(0x241c55),rock:mat(0x30265f),boulder:mat(0x8a7a6a),bumper:mat(0xffd23f),bumperHot:glow(0xffffff,1),turret:mat(0x17123a),laser:glow(0xff3d77,1)};
+  bullet:glow(0xffd23f,1),mine:mat(0x17123a),crate:mat(0xc98b4a),iron:mat(0x241c55),rock:mat(0x30265f),boulder:mat(0x8a7a6a),bumper:mat(0xffd23f),bumperHot:glow(0xffffff,1),turret:mat(0x17123a),laser:glow(0xff3d77,1)};
 // Storm marker
 const boltMk=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:0xfff8e8,side:T.DoubleSide}));boltMk.visible=false;world.add(boltMk);
 
@@ -1035,8 +1036,12 @@ function spawnCoin(){const s=mv('gold','size'),m=new T.Mesh(GEO.cyl,MAT.coin);m.
 function spawnHeart(life=9){const m=new T.Mesh(GEO.heart,MAT.heart);m.scale.setScalar(.5);const[x,z]=spot(.7,2);m.position.set(x,.75,z);world.add(m);orbs.push({mesh:m,p:m.position,s:1.3,id:'heart',pts:0,life});burst(m.position,0xff3d77,6)}
 function spawnRunner(){const g=new T.Group(),b=new T.Mesh(GEO.cyl,MAT.coin);b.scale.set(.4,1,.4);g.add(b);const hd=new T.Mesh(GEO.sphere,MAT.coin);hd.scale.setScalar(.36);hd.position.y=.78;g.add(hd);
   const d=mkBody('runner',g,.55,.8);const[x,z]=spot(.7,5);d.p.set(x,rand(4,6),z);return d}
-function spawnBall(){const m=new T.Mesh(GEO.sphere,MAT.beach);m.scale.setScalar(.7);const st=new T.Mesh(GEO.sphere,MAT.pin);st.scale.set(1.02,.3,1.02);m.add(st);
-  const b=mkBody('ball',m,.7,.25);b.gs=L('zerog')?.2:.4;const[x,z]=spot(.5,1);b.p.set(x,9,z);return b}
+const BALLOON_COLS=[0xff3d77,0x3df0c2,0xffd23f,0x7a68ff,0xff9140];
+function spawnBall(){const g=new T.Group(),c=BALLOON_COLS[Math.floor(Math.random()*BALLOON_COLS.length)];
+  const skin=new T.MeshPhongMaterial({color:c,shininess:90,specular:0x888888}),bod=new T.Mesh(GEO.sphere,skin);bod.scale.set(.7,.82,.7);bod.position.y=.08;g.add(bod);
+  const knot=new T.Mesh(GEO.cone,skin);knot.scale.set(.2,.16,.2);knot.position.y=-.78;g.add(knot);
+  const str=new T.Mesh(GEO.cyl,MAT.pin);str.scale.set(.015,.7,.015);str.position.y=-1.18;g.add(str);
+  const b=mkBody('ball',g,.7,.25);b.gs=L('zerog')?.05:.12;const[x,z]=spot(.5,1);b.p.set(x,9,z);return b}
 function spawnCrate(){const m=new T.Mesh(GEO.box,MAT.crate);m.scale.setScalar(.9);m.rotation.y=rand(0,3);const b=mkBody('crate',m,.55,.6);const[x,z]=spot(.8,2);b.p.set(x,rand(4,7),z);return b}
 function spawnBoss(){const g=new T.Group(),b=new T.Mesh(GEO.box,MAT.iron);g.add(b);
   for(const s of[-1,1]){const e=new T.Mesh(GEO.box,MAT.shot);e.scale.set(.2,.12,.1);e.position.set(.22*s,.18,.51);g.add(e)}
@@ -1634,6 +1639,9 @@ function update(dt){
     else if(b.kind==='boulder'){b.life-=dt;if(b.life<=0&&!b.dead){b.dead=true;world.remove(b.mesh);burst(b.p,0x8a7a6a,8)}b.v.x+=(b.dx-b.v.x)*Math.min(1,3*dt);b.v.z+=(b.dz-b.v.z)*Math.min(1,3*dt);b.mesh.rotation.x+=dt*5;b.mesh.rotation.z+=dt*3}
   }
 
+  // balloons: heavy air drag (slow fall, soft rise) and a gentle drift
+  for(const b of bodies)if(b.kind==='ball'&&!b.g){const k=Math.exp(-.6*dt),kh=Math.exp(-1.1*dt);b.v.y*=k;b.v.x=b.v.x*kh+Math.sin(S.t*1.3+b.t)*.6*dt;b.v.z=b.v.z*kh+Math.cos(S.t*1.1+b.t)*.6*dt}
+
   // --- integrate
   for(const b of bodies){
     b.cd-=dt; b.v.y-=g*(b.gs||1)*dt; b.v.x+=tx*dt; b.v.z+=tz*dt;
@@ -1645,7 +1653,7 @@ function update(dt){
       if(ARENA.sh.fy){const e=.3,sx=(ARENA.fy(b.p.x+e,b.p.z)-ARENA.fy(b.p.x-e,b.p.z))/(2*e),sz=(ARENA.fy(b.p.x,b.p.z+e)-ARENA.fy(b.p.x,b.p.z-e))/(2*e);b.v.x-=sx*g*.55*dt;b.v.z-=sz*g*.55*dt}
       if(b===player&&player.slam){player.slam=false;shockwave(b.p.x,b.p.z,5*mv('slam','size')*(L('aftershock')?1.5:1),15*mv('slam','force'),true,stacks('slam','force')>0);snd(70,.3,'sine',.14,-30);b.v.y=0;player.q=.5;hitStop(.05);
         if(L('surfer')){const sr=5*mv('slam','size');for(const o of bodies)if(o.kind==='boulder'&&!o.dead&&Math.hypot(o.p.x-b.p.x,o.p.z-b.p.z)<sr){o.dead=true;world.remove(o.mesh);burst(o.p,0x8a7a6a,10);add(PAY.stampede*.5,'stampede',o.p.clone())}}}
-      else if(bouncy&&impact>3){b.v.y=impact*.72}else b.v.y=0;
+      else if(bouncy&&impact>3){b.v.y=impact*.72}else if(b.kind==='ball'&&impact>2){b.v.y=impact*.25;b.v.x*=.6;b.v.z*=.6}else if(b.kind==='ball'){b.v.y=0;b.v.x*=.5;b.v.z*=.5}else b.v.y=0;
       b.g=true;
       {const rm=ARENA.rampAt(b.p.x,b.p.z);b.slide=!!rm&&fl>.3;if(b.slide){b.v.x+=rm.c*16*dt;b.v.z+=rm.s*16*dt}} // slides carry you down
       if(impact>6){if(b===player){player.q=Math.max(player.q,Math.min(.45,impact*.03));burst(b.p,0xf3ecdc,4)}
@@ -1668,7 +1676,7 @@ function update(dt){
       if(d2>=min*min||d2<1e-6)continue;
       if(a===player&&b.kind==='runner'){b.dead=true;world.remove(b.mesh);add(PAY.tag,'tag',b.p.clone(),L('mirrormatch')&&ev.mirrorT>0?3:1);burst(b.p,0xffd23f,10);hitStop(.04);snd(1040,.15,'square',.05,500);continue}
       if(a===player&&b.kind==='crate'&&(player.dashT>0||player.slam||Math.hypot(a.v.x-b.v.x,a.v.y-b.v.y,a.v.z-b.v.z)>6.5)){smash(b);continue}
-      if(a===player&&b.kind==='ball'){if(b.p.y>b.r+.35&&b.cd<=0){b.cd=.45;add(PAY.juggle,'juggle',b.p.clone(),L('zerog')?2:1);snd(700,.08,'triangle',.06,300)}b.v.y=Math.max(b.v.y,0)+9}
+      if(a===player&&b.kind==='ball'){if(b.p.y>b.r+.35&&b.cd<=0){b.cd=.45;add(PAY.juggle,'juggle',b.p.clone(),L('zerog')?2:1);snd(700,.08,'triangle',.06,300)}b.v.y=Math.max(b.v.y,0)*.3+6.5;b.q=.3}
       if(a===player&&b.kind==='boss'&&player.dashT<=0){a.v.x-=nx_(dx,d2)*7;a.v.z-=nx_(dz,d2)*7;a.v.y+=3}
       const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d;
       const ma=a===player&&player.dashT>0?a.m*6*mv('dash','force'):a.m, ia=1/ma, ib=1/b.m, ov=(min-d)/(ia+ib);
@@ -1823,6 +1831,7 @@ function update(dt){
 function visuals(dt,rdt){
   const tb=stacks('chasers','speed'),ts=stacks('stampede','speed');
   for(const b of bodies){b.mesh.position.copy(b.p);
+    if(b.kind==='ball'){b.q=Math.max(0,(b.q||0)-rdt*1.5);const sq=Math.sin((b.q||0)*20)*b.q;b.mesh.scale.set(1+sq,1-sq,1+sq);b.mesh.rotation.z=Math.sin(S.t*1.7+b.t)*.12;b.mesh.rotation.x=Math.cos(S.t*1.3+b.t)*.1}
     if(dt&&((tb&&b.kind==='chaser')||(ts&&b.kind==='boulder'))&&Math.random()<.5)ghost(b.p,b.r*.8,0xff9140)}
   player.q+=(0-player.q)*(1-Math.exp(-13*rdt));const q=player.q,pr=player.r;
   player.mesh.scale.set(pr*(1+q*.5),pr*(1-q),pr*(1+q*.5));player.mesh.position.y=player.p.y-pr*q;
